@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseExpenseRepository } from '@nenichat/domain/Expenses/infra/persistance/SupabaseExpenseRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
 import { IProfitabilityReport } from '@nenichat/domain/Expenses/app/dto/IProfitabilityReport';
+import { getErrorMessage } from '@/lib/utils'
 
 /**
  * GET /api/analytics/profitability
@@ -95,10 +96,10 @@ export async function GET(request: Request) {
         };
 
         return NextResponse.json(report);
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error calculating profitability:', error);
         return NextResponse.json(
-            { error: 'Failed to calculate profitability', details: error.message },
+            { error: 'Failed to calculate profitability', details: getErrorMessage(error) },
             { status: 500 }
         );
     }

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { CampaignForm } from "./forms/campaign-form";
 import { NewCampaignData } from "@nenichat/domain/Campaigns/domain/new-campaign-dto";
+import { getErrorMessage } from '@/lib/utils'
 
 export function CreateCampaignDialog() {
   const router = useRouter();
@@ -59,8 +60,8 @@ export function CreateCampaignDialog() {
       toast.success("¡Campaña creada con éxito!");
       setOpen(false);
       router.refresh();
-    } catch (error: any) {
-      toast.error(error.message);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     } finally {
       setIsLoading(false);
     }

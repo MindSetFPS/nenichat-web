@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseContactRepository } from '@nenichat/domain/Contacts/infra/persistance/SupabaseContactRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
+import { getErrorMessage } from '@/lib/utils'
 
 export async function GET(request: NextRequest) {
     const supabase = await createServerSupabaseClient();
@@ -29,10 +30,10 @@ export async function GET(request: NextRequest) {
         const contact = await contactRepository.findByPhoneNumberOrLid(business.id, phoneOrLid!);
 
         return NextResponse.json(contact);
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error fetching contact:', error);
         return NextResponse.json(
-            { error: 'Failed to fetch contact', details: error.message },
+            { error: 'Failed to fetch contact', details: getErrorMessage(error) },
             { status: 500 }
         );
     }

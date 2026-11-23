@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getBusinessFromUser } from '@/lib/user-auth';
 import { v4 as uuidv4 } from 'uuid';
+import { getErrorMessage } from '@/lib/utils';
 
 /**
  * @function GET
@@ -92,9 +93,7 @@ export async function POST(request: NextRequest) {
     if (productError) throw productError;
 
     return NextResponse.json(createdProduct, { status: 201 });
-  } catch (error: any) {
-    console.error('Error creating product:', error);
-    const message = error?.message || error?.details || String(error);
-    return NextResponse.json({ error: 'Failed to create product', details: message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to create product', details: getErrorMessage(error) }, { status: 500 });
   }
 }

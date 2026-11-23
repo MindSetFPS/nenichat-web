@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ContactForm } from "./contact-form";
+import { getErrorMessage } from '@/lib/utils'
 
 export function CreateContactForm() {
     const router = useRouter();
@@ -32,8 +33,8 @@ export function CreateContactForm() {
             toast.success("Contact created successfully!");
             router.push("/contacts");
             router.refresh();
-        } catch (error: any) {
-            toast.error(error.message);
+        } catch (error) {
+            toast.error(getErrorMessage(error));
         } finally {
             setIsLoading(false);
         }

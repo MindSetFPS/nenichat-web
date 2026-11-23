@@ -5,6 +5,7 @@ import { SupabaseAudienceContactRepository } from '@nenichat/domain/Audiences/in
 import { getBusinessFromUser } from '@/lib/user-auth';
 import { IContact } from "@nenichat/domain/Contacts/domain/IContact";
 import SendMessage from "@nenichat/domain/Messages/app/send-message";
+import { getErrorMessage } from '@/lib/utils'
 
 /**
  * Executes a campaign by sending messages to all contacts in the audience.
@@ -49,7 +50,7 @@ export async function POST(
       return NextResponse.json({ message: "Campaign has no audiences" });
     }
 
-    let allContacts: IContact[] = [];
+    const allContacts: IContact[] = [];
 
     for (const audienceId of campaign.audienceIds) {
       const contacts: IContact[] =
@@ -79,10 +80,10 @@ export async function POST(
     await campaignRepository.update(business.id, campaignToUpdate);
 
     return NextResponse.json({ message: "Campaign executed successfully" });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error executing campaign:", error);
     return NextResponse.json(
-      { message: "Error executing campaign", details: error.message },
+      { message: "Error executing campaign", details: getErrorMessage(error) },
       { status: 500 }
     );
   }

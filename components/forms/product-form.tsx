@@ -26,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../ui/alert-dialog';
+import { getErrorMessage } from '@/lib/utils'
 
 interface ProductFormProps {
   product?: IProduct;
@@ -91,9 +92,9 @@ export function ProductForm({ product, businessId, onSuccess, onCancel }: Produc
 
       router.push('/products');
       router.refresh();
-    } catch (error: any) {
+    } catch (error) {
       toast('Error', {
-        description: error.message,
+        description: getErrorMessage(error),
       });
       setLoading(false);
     } finally {
@@ -145,10 +146,10 @@ export function ProductForm({ product, businessId, onSuccess, onCancel }: Produc
       } else {
         router.refresh();
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Product error:', error);
       toast('Error', {
-        description: error.message,
+        description: getErrorMessage(error),
       });
     } finally {
       setLoading(false);

@@ -4,6 +4,7 @@ import { SupabaseCampaignRepository } from '@nenichat/domain/Campaigns/infra/per
 import { getBusinessFromUser } from '@/lib/user-auth';
 import { CronExpressionParser } from 'cron-parser'
 import { ICampaignRequest } from '@nenichat/domain/Campaigns/dto/ICampaignRequest';
+import { getErrorMessage } from '@/lib/utils'
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
@@ -76,8 +77,8 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json("Campaign created successfully", { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Failed to create campaign:', error);
-    return NextResponse.json({ error: 'Failed to create campaign', details: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to create campaign', details: getErrorMessage(error) }, { status: 500 });
   }
 }

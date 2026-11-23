@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseCampaignRepository } from '@nenichat/domain/Campaigns/infra/persistance/SupabaseCampaignRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
 import { ICampaign } from '@nenichat/domain/Campaigns/domain/ICampaign';
+import { getErrorMessage } from '@/lib/utils'
 
 export async function GET(
   request: Request,
@@ -24,9 +25,9 @@ export async function GET(
       return NextResponse.json({ error: 'Campaign not found' }, { status: 404 });
     }
     return NextResponse.json(campaign);
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error fetching campaign:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 
@@ -55,8 +56,8 @@ export async function PUT(
     const updatedCampaign = await campaignRepository.update(business.id, campaignToUpdate);
 
     return NextResponse.json(updatedCampaign);
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error updating campaign:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

@@ -6,6 +6,17 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
+ * @function getErrorMessage
+ * @description Extracts a human-readable message from an unknown thrown value.
+ * @param {unknown} error - The value caught in a catch block.
+ * @returns {string} The error message, or the stringified value.
+ */
+export function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message
+  return String(error)
+}
+
+/**
  * @function getProductImageUrl
  * @description Constructs the full URL for a product image.
  *              This function centralizes image URL resolution for easy migration to external storage.

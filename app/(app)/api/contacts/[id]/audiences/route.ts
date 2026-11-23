@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getBusinessFromUser } from '@/lib/user-auth';
 import { SupabaseAudienceContactRepository } from "@nenichat/domain/Audiences/infra/persistance/SupabaseAudienceContactRepository";
 import { IAudienceUpdate } from "@nenichat/domain/Audiences/dto/IAudienceUpdate";
+import { getErrorMessage } from '@/lib/utils'
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
     const supabase = await createServerSupabaseClient();
@@ -18,9 +19,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     try {
         const contactAudiences = await audienceContactRepository.findByContactId(business.id, Number(id));
         return NextResponse.json(contactAudiences);
-    } catch (error: any) {
+    } catch (error) {
         console.error("Error fetching contact audiences:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 }
 
@@ -53,8 +54,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             }
         }
         return NextResponse.json({ message: "Audiences updated successfully" });
-    } catch (error: any) {
+    } catch (error) {
         console.error("Error updating contact audiences:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
     }
 }

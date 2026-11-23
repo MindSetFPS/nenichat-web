@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseAudienceRepository } from '@nenichat/domain/Audiences/infra/persistance/SupabaseAudienceRepository';
 import { SupabaseAudienceContactRepository } from '@nenichat/domain/Audiences/infra/persistance/SupabaseAudienceContactRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
+import { getErrorMessage } from '@/lib/utils'
 
 export async function GET(
   request: Request,
@@ -66,10 +67,10 @@ export async function DELETE(
     await audienceRepository.delete(business.id, audienceId);
 
     return NextResponse.json({ message: 'Audience deleted successfully' });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error deleting audience:', error);
     return NextResponse.json(
-      { message: 'Error deleting audience', details: error.message },
+      { message: 'Error deleting audience', details: getErrorMessage(error) },
       { status: 500 }
     );
   }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseAudienceContactRepository } from '@nenichat/domain/Audiences/infra/persistance/SupabaseAudienceContactRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
+import { getErrorMessage } from '@/lib/utils'
 
 export async function GET(
   request: Request,
@@ -20,10 +21,10 @@ export async function GET(
     const id = parseInt((await params).id, 10);
     const audienceMembers = await audienceContactRepository.findByAudienceId(business.id, id);
     return NextResponse.json(audienceMembers);
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching audience members:', error);
     return NextResponse.json(
-      { message: 'Error fetching audience members', details: error.message },
+      { message: 'Error fetching audience members', details: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -60,10 +61,10 @@ export async function POST(
     await audienceContactRepository.updateAudienceMembers(business.id, id, contactIdsArray);
 
     return NextResponse.json({ message: 'Audience members updated successfully' });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error updating audience members:', error);
     return NextResponse.json(
-      { message: 'Error updating audience members', details: error.message },
+      { message: 'Error updating audience members', details: getErrorMessage(error) },
       { status: 500 }
     );
   }

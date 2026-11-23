@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { ITemplate } from '@nenichat/domain/Templates/domain/ITemplate';
+import { getErrorMessage } from '@/lib/utils'
 
 interface TemplateState {
   templates: ITemplate[];
@@ -24,8 +25,8 @@ export const useTemplateStore = create<TemplateState>((set, get) => ({
       if (!response.ok) throw new Error('Failed to fetch templates');
       const templates = await response.json();
       set({ templates, isLoading: false });
-    } catch (error: any) {
-      set({ error: error.message, isLoading: false });
+    } catch (error) {
+      set({ error: getErrorMessage(error), isLoading: false });
     }
   },
 

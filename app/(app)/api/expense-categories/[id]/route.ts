@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseExpenseRepository } from '@nenichat/domain/Expenses/infra/persistance/SupabaseExpenseRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
+import { getErrorMessage } from '@/lib/utils'
 
 /**
  * GET /api/expense-categories/[id]
@@ -32,10 +33,10 @@ export async function GET(
         }
 
         return NextResponse.json(category);
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error fetching category:', error);
         return NextResponse.json(
-            { error: 'Failed to fetch category', details: error.message },
+            { error: 'Failed to fetch category', details: getErrorMessage(error) },
             { status: 500 }
         );
     }

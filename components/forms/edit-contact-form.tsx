@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ContactForm } from "./contact-form";
 import { IContact } from "@nenichat/domain/Contacts/domain/IContact";
 import { useContactStore } from "@/stores/contact-store";
+import { getErrorMessage } from '@/lib/utils'
 
 interface EditContactFormProps {
     contact: IContact;
@@ -42,8 +43,8 @@ export function EditContactForm({ contact, onSubmitSuccess }: EditContactFormPro
 
             toast.success("Contact updated successfully!");
             onSubmitSuccess();
-        } catch (error: any) {
-            toast.error(error.message);
+        } catch (error) {
+            toast.error(getErrorMessage(error));
         } finally {
             setIsLoading(false);
         }

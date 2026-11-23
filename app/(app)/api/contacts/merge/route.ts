@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseContactRepository } from '@nenichat/domain/Contacts/infra/persistance/SupabaseContactRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
+import { getErrorMessage } from '@/lib/utils'
 
 /**
  * @swagger
@@ -38,8 +39,8 @@ export async function POST(request: Request) {
     await contactRepository.mergeContacts(business.id, primaryId, secondaryIds);
 
     return NextResponse.json({ message: 'Contacts merged successfully.' }, { status: 200 });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error merging contacts:', error);
-    return NextResponse.json({ message: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ message: getErrorMessage(error) || 'Internal server error' }, { status: 500 });
   }
 }

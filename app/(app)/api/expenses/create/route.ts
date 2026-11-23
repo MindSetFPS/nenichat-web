@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseExpenseRepository } from '@nenichat/domain/Expenses/infra/persistance/SupabaseExpenseRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
+import { getErrorMessage } from '@/lib/utils'
 
 /**
  * POST /api/expenses/create
@@ -39,10 +40,10 @@ export async function POST(request: Request) {
         });
 
         return NextResponse.json(expense, { status: 201 });
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error creating expense:', error);
         return NextResponse.json(
-            { error: 'Failed to create expense', details: error.message },
+            { error: 'Failed to create expense', details: getErrorMessage(error) },
             { status: 500 }
         );
     }

@@ -25,7 +25,7 @@ export async function PUT(
     const repo = new SupabaseTemplateRepository(supabase);
     const template = await repo.update(business.id, id, { name, message });
     return NextResponse.json(template);
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error updating template:', error);
     return NextResponse.json({ error: 'Failed to update template' }, { status: 500 });
   }
@@ -47,7 +47,7 @@ export async function DELETE(
     const repo = new SupabaseTemplateRepository(supabase);
     await repo.delete(business.id, id);
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error deleting template:', error);
     return NextResponse.json({ error: 'Failed to delete template' }, { status: 500 });
   }

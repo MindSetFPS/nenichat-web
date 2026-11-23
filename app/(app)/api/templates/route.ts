@@ -15,7 +15,7 @@ export async function GET() {
     const repo = new SupabaseTemplateRepository(supabase);
     const templates = await repo.list(business.id);
     return NextResponse.json(templates);
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error listing templates:', error);
     return NextResponse.json({ error: 'Failed to fetch templates' }, { status: 500 });
   }
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     const repo = new SupabaseTemplateRepository(supabase);
     const template = await repo.create(business.id, { name, message });
     return NextResponse.json(template, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error creating template:', error);
     return NextResponse.json({ error: 'Failed to create template' }, { status: 500 });
   }

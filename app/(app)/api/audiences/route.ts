@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseAudienceRepository } from '@nenichat/domain/Audiences/infra/persistance/SupabaseAudienceRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
+import { getErrorMessage } from '@/lib/utils'
 
 export async function GET() {
   const supabase = await createServerSupabaseClient();
@@ -16,10 +17,10 @@ export async function GET() {
   try {
     const audiences = await audienceRepository.findAll(business.id);
     return NextResponse.json(audiences);
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error fetching audiences:", error);
     return NextResponse.json(
-      { message: "Error fetching audiences", details: error.message },
+      { message: "Error fetching audiences", details: getErrorMessage(error) },
       { status: 500 }
     );
   }
@@ -47,13 +48,13 @@ export async function POST(request: Request) {
     const createdAudience = await audienceRepository.create(business.id, {
       name,
       description
-    } as any); // cast to any because create handles Omit
+    });
 
     return NextResponse.json(createdAudience, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error creating audience:", error);
     return NextResponse.json(
-      { message: "Error creating audience", details: error.message },
+      { message: "Error creating audience", details: getErrorMessage(error) },
       { status: 500 }
     );
   }

@@ -30,7 +30,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     try {
         await productRepository.update(business.id, id, { is_active });
         return NextResponse.json({ message: 'Product updated successfully' });
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error updating product:', error);
         return NextResponse.json({ error: 'Failed to update product' }, { status: 500 });
     }

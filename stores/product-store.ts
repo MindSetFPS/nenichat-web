@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { IProduct, IProductWithUnitsSold } from '@nenichat/domain/Products/domain/IProduct';
+import { getErrorMessage } from '@/lib/utils'
 
 interface ProductState {
     products: IProductWithUnitsSold[];
@@ -52,8 +53,8 @@ export const useProductStore = create<ProductState>((set) => ({
             }
             const data = await response.json();
             set({ products: data.sort((a: IProduct, b: IProduct) => a.name.localeCompare(b.name)), isLoading: false });
-        } catch (error: any) {
-            set({ error: error.message, isLoading: false });
+        } catch (error) {
+            set({ error: getErrorMessage(error), isLoading: false });
         }
     },
 }));

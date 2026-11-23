@@ -8,6 +8,7 @@ import { ICampaign } from "@nenichat/domain/Campaigns/domain/ICampaign";
 import { NewCampaignData } from "@nenichat/domain/Campaigns/domain/new-campaign-dto";
 import { Button } from "@/components/ui/button"; // Import Button component
 import { Loader2 } from "lucide-react"; // Import Loader2 for loading spinner
+import { getErrorMessage } from '@/lib/utils'
 
 interface EditCampaignFormProps {
   campaign: ICampaign;
@@ -48,8 +49,8 @@ export function EditCampaignForm({ campaign }: EditCampaignFormProps) {
       toast.success("¡Campaña actualizada con éxito!");
       router.push("/campaigns");
       router.refresh();
-    } catch (error: any) {
-      toast.error(error.message);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -73,8 +74,8 @@ export function EditCampaignForm({ campaign }: EditCampaignFormProps) {
 
       toast.success("¡Ejecución de campaña iniciada!");
       router.refresh();
-    } catch (error: any) {
-      toast.error(error.message);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
     } finally {
       setIsExecuting(false);
     }

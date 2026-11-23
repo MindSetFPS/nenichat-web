@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseExpenseRepository } from '@nenichat/domain/Expenses/infra/persistance/SupabaseExpenseRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
+import { getErrorMessage } from '@/lib/utils'
 
 /**
  * GET /api/expenses
@@ -38,10 +39,10 @@ export async function GET(request: Request) {
         }
 
         return NextResponse.json(expenses);
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error fetching expenses:', error);
         return NextResponse.json(
-            { error: 'Failed to fetch expenses', details: error.message },
+            { error: 'Failed to fetch expenses', details: getErrorMessage(error) },
             { status: 500 }
         );
     }
