@@ -22,7 +22,9 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     actionTimeout: 35_000,
-    slowMo: process.env.CI ? 0 : 5_000,
+    launchOptions: {
+      slowMo: process.env.CI ? 0 : 5_000,
+    },
   },
   projects: [
     {

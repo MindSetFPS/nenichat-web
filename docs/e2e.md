@@ -45,7 +45,7 @@ Without `E2E_EMAIL`/`E2E_PASSWORD` the test is skipped (`test.skip`), which is w
 - `webServer` runs `npm run dev` and waits for `http://localhost:5102`. `reuseExistingServer: !CI` means a dev server you already have running is reused locally.
 - `timeout: 120_000` — whole-test budget. Next dev's first compile of a route can take tens of seconds.
 - `actionTimeout: 35_000` and `expect.timeout: 35_000` — per step. Keep these **below** `timeout`, otherwise an action can never reach its own limit.
-- `slowMo: 5_000` locally — pauses 5s before each action so you can watch; disabled in CI.
+- `launchOptions.slowMo: 5_000` locally — pauses 5s before each action so you can watch; disabled in CI. It must live in `launchOptions` (a `LaunchOptions` field), not directly in `use`.
 - `trace: 'on-first-retry'`, `screenshot: 'only-on-failure'` — artifacts land in `test-results/` (gitignored). Open a trace with `npx playwright show-trace <path>` or from `--ui`.
 - CI (`CI=true`): 2 retries, `github` + `html` reporters, `forbidOnly`.
 
