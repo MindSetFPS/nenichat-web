@@ -11,6 +11,10 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 120_000,
   fullyParallel: true,
+  // Tests run against `next dev`, which compiles routes on demand. Concurrent
+  // workers hitting the same route make Next read a manifest while it is still
+  // being written ("Manifest file is empty"), so keep a single worker.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
