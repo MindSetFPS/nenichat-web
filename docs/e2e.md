@@ -2,11 +2,18 @@
 
 End-to-end tests drive the real app in a real browser: Next.js dev server, middleware, Supabase auth, server components. They live in `e2e/` and are run by Playwright, separate from the Jest unit/API suite.
 
-Current coverage is one smoke test:
+A `setup` project signs in once per run and saves the session to `e2e/.auth/user.json`; specs that need a user opt in with `test.use({ storageState: AUTH_FILE })`, so only the login itself is slow. See [Reusing a signed-in session](#reusing-a-signed-in-session).
 
-| Test | What it proves |
-|------|----------------|
-| `e2e/smoke.spec.ts` → *anonymous visitor is redirected to login and can sign in* | Unauthenticated `/home` is redirected to `/login` by middleware, the login form renders, a real account can sign in, and `/home` loads with the form gone. |
+Current coverage:
+
+| Spec | Test | What it proves |
+|------|------|----------------|
+| `smoke.spec.ts` | *anonymous visitor is redirected to login and can sign in* | Middleware redirects unauthenticated `/home` to `/login`, the form renders, a real account can sign in, and `/home` loads. |
+| `home.spec.ts` | *a logged-out visitor cannot see it* | `/home` redirects to `/login` and the dashboard never renders. |
+| `home.spec.ts` | *a user with orders sees the dashboard* | `/home` shows the greeting, `BusinessSummary` stats, and "Actividad en Vivo" for an account with a business and at least one order. |
+| `contacts.spec.ts` | *a logged-out visitor cannot see it* | `/contacts` redirects to `/login` and the table never renders. |
+| `contacts.spec.ts` | *a signed-in user sees the contacts table* | `/contacts` renders the heading, the table, its three columns, the filter, the column picker, and pagination. |
+| `contacts.spec.ts` | *the filter input narrows the table and restores it when cleared* | Typing a non-matching value into "Filtrar" shows the empty state; clearing it restores the rows. Skips if the account has no contacts. |
 
 ## Setup (once)
 
@@ -19,11 +26,85 @@ Credentials come from `.env.test` (gitignored), which `playwright.config.ts` loa
 
 ```bash
 # .env.test
+# Account with a business and at least one order (dashboard branch)
 E2E_EMAIL=test-account@example.com
 E2E_PASSWORD=...
+
+# Account with no business row (onboarding branch, not used yet)
+E2E_NEW_EMAIL=test-new-user@example.com
+E2E_NEW_PASSWORD=...
 ```
 
-`E2E_*` variables are only read by the test runner. `NEXT_PUBLIC_SUPABASE_*` and the rest still come from `.env`, because the dev server talks to the **real** Supabase project. Use a dedicated test account and keep specs read-only or clean up after themselves.
+`E2E_*` variables are only read by the test runner. `NEXT_PUBLIC_SUPABASE_*` and the rest still come from `.env`, because the dev server talks to the **real** Supabase project. Use dedicated test accounts and keep specs read-only or clean up after themselves. Tests that need an account they don't have are skipped with a message naming the missing variable.
+
+The saved session lands in `e2e/.auth/`, which is gitignored. Delete that folder to force a fresh login.
+
+### `/home` fixtures
+
+`app/(app)/home/page.tsx` renders one of four branches, so the accounts determine what a test sees:
+
+| Account state | Rendered |
+|---------------|----------|
+| No session | Redirect to `/login` |
+| Session, no `business` row | `CreateBusinessSection` — "Tu nuevo negocio" + `Business Name` form |
+| Session + business, zero orders | `WelcomePage` — "¡Gracias por probar Nenichat!" |
+| Session + business + orders | `Greeting`, `BusinessSummary` ("Ingresos Totales", "Pedidos Totales", "Pedidos Activos"), "Actividad en Vivo" |
+
+The suite covers the first, second, and fourth branches. The third is a separate fixture (a business with no orders); add `E2E_EMPTY_EMAIL`/`E2E_EMPTY_PASSWORD` and assert the "¡Gracias por probar Nenichat!" heading if you want it.
+
+## Reusing a signed-in session
+
+Playwright gives every test a fresh browser context, so `signIn()` inside each test would repeat the whole login flow for every test. Instead, the `setup` project (`e2e/auth.setup.ts`) logs in once, saves cookies + localStorage, and each spec decides whether to use that snapshot:
+
+```ts
+import { AUTH_FILE } from './support/auth';
+
+test.describe('/orders', () => {
+  test('a logged-out visitor cannot see it', async ({ page }) => { /* no state → no session */ });
+
+  test.describe('signed in', () => {
+    test.use({ storageState: AUTH_FILE });
+
+    test('lists orders', async ({ page }) => {
+      await page.goto('/orders'); // already signed in
+    });
+  });
+});
+```
+
+Rules of thumb:
+
+- **Do not** set `storageState` on the `chromium` project in `playwright.config.ts`. Opting in per `describe` keeps the logged-out tests genuinely logged out and lets different specs use different accounts.
+- `test.use()` belongs at file or `describe` scope, not inside a `test()` body. Nested describes override their parent, so the innermost declaration wins.
+- Tests still get separate contexts; the snapshot is only a starting state, and nothing a test does leaks to the next one.
+- Logged out on purpose: `test.use({ storageState: { cookies: [], origins: [] } })`.
+- If no credentials are configured, the setup test writes an empty state file so dependent tests can still launch, then skips. Specs that need a session keep their own `test.skip(!email || !password, ...)` guard.
+
+### A second account (different state)
+
+To test another state (e.g. the no-business onboarding branch), add a second login to `e2e/auth.setup.ts` writing its own file, then point the matching describe at it:
+
+```ts
+// e2e/support/auth.ts
+export const NEW_USER_AUTH_FILE = path.resolve('e2e/.auth/new-user.json');
+
+// e2e/auth.setup.ts
+test('save the no-business session', async ({ page }) => {
+  await page.goto('/login');
+  await submitLogin(page, process.env.E2E_NEW_EMAIL!, process.env.E2E_NEW_PASSWORD!);
+  await page.context().storageState({ path: NEW_USER_AUTH_FILE });
+});
+
+// e2e/home.spec.ts
+test.describe('new user', () => {
+  test.use({ storageState: NEW_USER_AUTH_FILE });
+  test('sees the onboarding form', async ({ page }) => { /* ... */ });
+});
+```
+
+Guard the extra setup test with the same `test.skip(!email || !password, ...)` pattern so a missing `E2E_NEW_*` account does not break the run.
+
+A whole project per account (`--project=`) is the other option if an entire suite should run as one user; per-describe `test.use` is usually enough.
 
 ## Running
 
@@ -34,9 +115,12 @@ npm run test:e2e -- --headed    # visible browser window
 npm run test:e2e -- --debug     # Playwright Inspector, step through actions
 npm run test:e2e -- --list      # show discovered tests without running
 npm run test:e2e -- smoke       # filter by file/test name
+npx playwright test --project=setup   # only re-do the login
 ```
 
-Without `E2E_EMAIL`/`E2E_PASSWORD` the test is skipped (`test.skip`), which is why the browser window can open and close instantly.
+Whatever the filter, Playwright runs the `setup` project first because `chromium` declares `dependencies: ['setup']`. The setup test appears in the output as `[setup]`.
+
+Without `E2E_EMAIL`/`E2E_PASSWORD` the setup and the session-dependent tests are skipped (`test.skip`), which is why the browser window can open and close instantly.
 
 ## Configuration (`playwright.config.ts`)
 
@@ -47,7 +131,8 @@ Without `E2E_EMAIL`/`E2E_PASSWORD` the test is skipped (`test.skip`), which is w
 - `actionTimeout: 35_000` and `expect.timeout: 35_000` — per step. Keep these **below** `timeout`, otherwise an action can never reach its own limit.
 - `launchOptions.slowMo: 5_000` locally — pauses 5s before each action so you can watch; disabled in CI. It must live in `launchOptions` (a `LaunchOptions` field), not directly in `use`.
 - `trace: 'on-first-retry'`, `screenshot: 'only-on-failure'` — artifacts land in `test-results/` (gitignored). Open a trace with `npx playwright show-trace <path>` or from `--ui`.
-- CI (`CI=true`): 2 retries, `github` + `html` reporters, `forbidOnly`.
+- `projects` — `setup` (matches `auth.setup.ts` only) then `chromium`, which depends on it.
+- CI (`CI=true`): 2 retries, `github` + `html` reporters, `forbidOnly`. Retries also cover the setup login, so a flaky dev compile self-heals there.
 
 ## Writing a test
 
@@ -56,22 +141,33 @@ Add `e2e/<name>.spec.ts`. Playwright picks it up automatically; Jest does not (i
 ```ts
 import { expect, test } from '@playwright/test';
 
-test('orders page lists orders', async ({ page }) => {
-  await page.goto('/orders');
-  await expect(page.getByRole('table')).toBeVisible();
+import { AUTH_FILE } from './support/auth';
+
+test.describe('/orders', () => {
+  test.describe('signed in', () => {
+    test.use({ storageState: AUTH_FILE });
+
+    test('orders page lists orders', async ({ page }) => {
+      await page.goto('/orders');
+      await expect(page.getByRole('table')).toBeVisible();
+    });
+  });
 });
 ```
 
 Guidelines for this app:
 
-- Every app route except `/` and `/api/*` requires a session; unauthenticated visits redirect to `/login`. Sign in inside the test (as the smoke test does) or extract a `storageState` setup later if a suite grows.
+- Every app route except `/` and `/api/*` requires a session; unauthenticated visits redirect to `/login`. Use `test.use({ storageState: AUTH_FILE })` (see above) rather than signing in inside the test — the smoke test is the one place that exercises the real login UI on purpose.
 - Only `/` is treated as public by `middleware.ts`. Marketing paths such as `/pricing` redirect anonymous visitors to `/login` today.
 - Prefer role/label locators (`getByRole`, `getByLabel`). `CardTitle`/`CardDescription` in `components/ui/card.tsx` render `div`s, so use `getByText` for them, not `getByRole('heading')`.
 - The app is mostly server components, which is exactly why these tests exist; unit tests can only render `"use client"` components.
+- Add a row to the coverage table at the top of this file when you add a spec.
 
 ## Troubleshooting
 
 **Test skips / window flashes and closes** — no `E2E_EMAIL`/`E2E_PASSWORD` loaded. Check `.env.test` exists at the repo root. A skipped test still launches and closes a browser.
+
+**`[setup]` fails with `page.waitForFunction: Timeout ... exceeded`** — saving a file under the repo makes `next dev` recompile, and a `/login` page fetched mid-compile can miss its client chunks and never hydrate. `submitLogin` already retries once with a reload; if it still fails, wait for the compile to settle (look for `Compiled` in the dev server output) and re-run. Check `e2e/.auth/user.json` exists afterwards.
 
 **`page.goto: net::ERR_ABORTED; maybe frame was detached?`** — the navigation was aborted when the test timeout fired. Usually caused by a wedged dev server. Check the port:
 
