@@ -31,7 +31,7 @@ export default async function OrdersPage({
 
     const orderRepository: IOrderRepository = new SupabaseOrderRepository(supabase);
 
-    let orders: OrderWithContactName[] = await orderRepository.getAll(business.id, period);
+    const orders: OrderWithContactName[] = await orderRepository.getAll(business.id, period);
 
     // Fetch order items for table display
     const BATCH_SIZE = 50;

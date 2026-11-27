@@ -13,6 +13,7 @@ Current coverage:
 | `home.spec.ts` | *a user with orders sees the dashboard* | `/home` shows the greeting, `BusinessSummary` stats, and "Actividad en Vivo" for an account with a business and at least one order. |
 | `contacts.spec.ts` | *a logged-out visitor cannot see it* | `/contacts` redirects to `/login` and the table never renders. |
 | `contacts.spec.ts` | *a signed-in user sees the contacts table* | `/contacts` renders the heading, the table, its three columns, the filter, the column picker, and pagination. |
+| `contacts.spec.ts` | *the list is deduplicated and contacts without messages sort last* | Every row has a distinct contact id (the merge of messaged + all contacts doesn't duplicate), "Ultima interacción" descends newest-first, and the never-messaged contacts sit at the tail. |
 | `contacts.spec.ts` | *the filter input narrows the table and restores it when cleared* | Typing a non-matching value into "Filtrar" shows the empty state; clearing it restores the rows. Skips if the account has no contacts. |
 | `chat.spec.ts` | *a logged-out visitor cannot see it* | `/chats/[id]` redirects to `/login` and the message input never renders. |
 | `chat.spec.ts` | *loads the chat and shows every order for the contact* | `/chats/[id]` renders the header and composer, and every order the orders API reports for that contact is rendered as an `/orders/<order_number>` link — same set, no duplicates. Skips when no contact has orders or the WhatsApp container is not connected. |
@@ -24,6 +25,8 @@ Current coverage:
 | `products.spec.ts` | *the list renders with its columns and actions* | `/products` renders either "Sin productos" or the table with its five visible columns, the "Agrega un producto" action, the filter, the column picker, and pagination. |
 | `products.spec.ts` | *active products come before inactive ones* | The "Activo" switches appear in DOM order never showing an inactive product before an active one. Skips if the account has no products. |
 | `products.spec.ts` | *the filter narrows the list and restores it when cleared* | Typing a non-matching value into "Filtrar" shows the empty state; clearing it restores the rows. Skips if the account has no products. |
+| `orders.spec.ts` | *a logged-out visitor cannot see it* | `/orders` redirects to `/login` and the "Ventas" heading never renders. |
+| `orders.spec.ts` | *the page loads and renders the order list* | `/orders` renders the "Ventas" heading and exactly one of the empty state or the orders table. |
 
 ## Setup (once)
 
