@@ -25,7 +25,7 @@ export default async function ContactDetailPage({ params }: ContactDetailPagePro
     const contactRepository = new SupabaseContactRepository(supabase);
     const orderRepository = new SupabaseOrderRepository(supabase);
 
-    let contact = await contactRepository.findById(business.id, contactId);
+    const contact = await contactRepository.findById(business.id, contactId);
     if (!contact) {
         notFound();
     }
