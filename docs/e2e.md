@@ -14,6 +14,8 @@ Current coverage:
 | `contacts.spec.ts` | *a logged-out visitor cannot see it* | `/contacts` redirects to `/login` and the table never renders. |
 | `contacts.spec.ts` | *a signed-in user sees the contacts table* | `/contacts` renders the heading, the table, its three columns, the filter, the column picker, and pagination. |
 | `contacts.spec.ts` | *the filter input narrows the table and restores it when cleared* | Typing a non-matching value into "Filtrar" shows the empty state; clearing it restores the rows. Skips if the account has no contacts. |
+| `chat.spec.ts` | *a logged-out visitor cannot see it* | `/chats/[id]` redirects to `/login` and the message input never renders. |
+| `chat.spec.ts` | *loads the chat and shows every order for the contact* | `/chats/[id]` renders the header and composer, and every order the orders API reports for that contact is rendered as an `/orders/<order_number>` link — same set, no duplicates. Skips when no contact has orders or the WhatsApp container is not connected. |
 
 ## Setup (once)
 
@@ -51,6 +53,15 @@ The saved session lands in `e2e/.auth/`, which is gitignored. Delete that folder
 | Session + business + orders | `Greeting`, `BusinessSummary` ("Ingresos Totales", "Pedidos Totales", "Pedidos Activos"), "Actividad en Vivo" |
 
 The suite covers the first, second, and fourth branches. The third is a separate fixture (a business with no orders); add `E2E_EMPTY_EMAIL`/`E2E_EMPTY_PASSWORD` and assert the "¡Gracias por probar Nenichat!" heading if you want it.
+
+### `/chats/[id]` fixture
+
+`app/(app)/chats/[id]/page.tsx` resolves orders through `contactRepository.findByPhoneNumber(...)`, so a chat only shows orders when the JID is a phone number (`<phone>@s.whatsapp.net`) that maps to a CRM contact. `chat.spec.ts` therefore discovers its own fixture at runtime instead of hardcoding an id: it reads `/api/orders?period=all`, groups by `contact_id`, and picks the busiest contact that has a phone number. That keeps the test working against any tenant.
+
+Two things can make it skip rather than fail:
+
+- **No contact with orders + phone number** — nothing to assert.
+- **WhatsApp container not connected** — `app/(app)/chats/layout.tsx` renders `EmptyChats` / `WhatsAppSettings` instead of the chat whenever the container isn't `connected`, and the page itself needs the messages API to succeed before it queries orders (`messages` and `orders` share one `try`). A connected container is a prerequisite for this spec, not a code regression.
 
 ## Reusing a signed-in session
 

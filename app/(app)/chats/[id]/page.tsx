@@ -7,6 +7,7 @@ import { SupabaseContactRepository } from "@nenichat/domain/Contacts/infra/persi
 import { createServerSupabaseClient } from "@/lib/supabase/server"
 import { SupabaseOrderRepository } from "@nenichat/domain/Orders/infra/persistance/SupabaseOrderRepository"
 import { IMessageWithSender } from "@nenichat/domain/Messages/domain/IMessageWithSender"
+import type { IOrder } from "@nenichat/domain/Orders/domain/IOrder"
 import ChatView from "@/components/chat/chat-view"
 import ChatControls from "@/components/chat/chat-controls"
 
@@ -90,7 +91,7 @@ export default async function ChatPage({
 
   // todo: setMe() we currently does not have a way to tell the app what is my profile
   let messages: IMessageWithSender[] = []
-  let orders: any[] = []
+  let orders: IOrder[] = []
   let groupSenderContactsJson = '[]'
 
   const me = JSON.parse(JSON.stringify(meData))
