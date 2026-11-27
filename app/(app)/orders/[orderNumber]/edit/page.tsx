@@ -6,6 +6,7 @@ import { EditOrderForm } from "@/components/forms/edit-order-form";
 import { PageHeader } from "@/components/ui/page-header";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getBusinessFromUser } from "@/lib/user-auth";
+import type { IOrderItemWithProduct } from "@nenichat/domain/Orders/domain/IOrderItemWithProduct";
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,7 @@ export default async function EditOrderPage({ params }: EditOrderPageProps) {
     const plainContact = contact ? JSON.parse(JSON.stringify(contact)) : null;
 
     // Transform items to match CreateOrderForm's expected format
-    const transformedItems = plainItems.map((item: any) => ({
+    const transformedItems = plainItems.map((item: IOrderItemWithProduct) => ({
         productId: item.product_id?.toString() || null,
         quantity: item.quantity,
         unitPrice: item.unit_price,

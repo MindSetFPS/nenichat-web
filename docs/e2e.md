@@ -27,6 +27,7 @@ Current coverage:
 | `products.spec.ts` | *the filter narrows the list and restores it when cleared* | Typing a non-matching value into "Filtrar" shows the empty state; clearing it restores the rows. Skips if the account has no products. |
 | `orders.spec.ts` | *a logged-out visitor cannot see it* | `/orders` redirects to `/login` and the "Ventas" heading never renders. |
 | `orders.spec.ts` | *the page loads and renders the order list* | `/orders` renders the "Ventas" heading and exactly one of the empty state or the orders table. |
+| `orders.spec.ts` | *the edit page renders the order form prefilled* | `/orders/<n>/edit` renders the "Editar Orden #<n>" heading and the prefilled form (submit button, status and payment selects). Skips if the account has no orders. |
 
 ## Setup (once)
 
