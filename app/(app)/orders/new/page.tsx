@@ -5,6 +5,7 @@ import { GoWappChatRepository } from "@nenichat/domain/Chats/infra/api";
 import { getJidKind } from "@nenichat/domain/Chats/domain/Jid";
 import { IContact } from "@nenichat/domain/Contacts/domain/IContact";
 import { SupabaseContactRepository } from "@nenichat/domain/Contacts/infra/persistance/SupabaseContactRepository";
+import type { IChat } from "@nenichat/domain/Chats/domain/IChat";
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +36,7 @@ export default async function NewOrderPage() {
 
     if (containerError) console.error(containerError)
 
-    let contactsData: any[] = [];
+    let contactsData: IChat[] = [];
     if (!containerData) {
         contactsData = [];
     } else {
@@ -45,7 +46,7 @@ export default async function NewOrderPage() {
 
     // Fetch contacts from Supabase
     const supabaseContactRepository = new SupabaseContactRepository(supabase);
-    let dbContacts: any[] = [];
+    let dbContacts: IContact[] = [];
     try {
         dbContacts = await supabaseContactRepository.list(business.id, 0, 100);
     } catch (error) {
@@ -53,7 +54,7 @@ export default async function NewOrderPage() {
     }
 
     // Serialize contacts to plain objects
-    const serializeContact = (c: any): IContact => ({
+    const serializeContact = (c: Partial<IContact>): IContact => ({
         id: c.id ?? null,
         business_id: c.business_id ?? business.id,
         phone_number_id: c.phone_number_id ?? null,
@@ -69,7 +70,7 @@ export default async function NewOrderPage() {
     });
 
     // Map chat data to IContact format
-    const chatContacts: IContact[] = contactsData.map((chat: any) => serializeContact({
+    const chatContacts: IContact[] = contactsData.map((chat) => serializeContact({
         id: null,
         business_id: business.id,
         phone_number_id: null,

@@ -14,6 +14,7 @@ Current coverage:
 | `contacts.spec.ts` | *a logged-out visitor cannot see it* | `/contacts` redirects to `/login` and the table never renders. |
 | `contacts.spec.ts` | *a signed-in user sees the contacts table* | `/contacts` renders the heading, the table, its three columns, the filter, the column picker, and pagination. |
 | `contacts.spec.ts` | *the list is deduplicated and contacts without messages sort last* | Every row has a distinct contact id (the merge of messaged + all contacts doesn't duplicate), "Ultima interacción" descends newest-first, and the never-messaged contacts sit at the tail. |
+| `contacts.spec.ts` | *renders the same rows as the recorded snapshot* | Compares every rendered row (contact href + all cell text) against `e2e/fixtures/contacts-rows.json`, which was recorded from the code before the refactor. |
 | `contacts.spec.ts` | *the filter input narrows the table and restores it when cleared* | Typing a non-matching value into "Filtrar" shows the empty state; clearing it restores the rows. Skips if the account has no contacts. |
 | `chat.spec.ts` | *a logged-out visitor cannot see it* | `/chats/[id]` redirects to `/login` and the message input never renders. |
 | `chat.spec.ts` | *loads the chat and shows every order for the contact* | `/chats/[id]` renders the header and composer, and every order the orders API reports for that contact is rendered as an `/orders/<order_number>` link — same set, no duplicates. Skips when no contact has orders or the WhatsApp container is not connected. |
@@ -28,6 +29,7 @@ Current coverage:
 | `orders.spec.ts` | *a logged-out visitor cannot see it* | `/orders` redirects to `/login` and the "Ventas" heading never renders. |
 | `orders.spec.ts` | *the page loads and renders the order list* | `/orders` renders the "Ventas" heading and exactly one of the empty state or the orders table. |
 | `orders.spec.ts` | *the edit page renders the order form prefilled* | `/orders/<n>/edit` renders the "Editar Orden #<n>" heading and the prefilled form (submit button, status and payment selects). Skips if the account has no orders. |
+| `orders.spec.ts` | *the new order page renders the create form* | `/orders/new` renders the "Crear Nueva Orden" heading, the contact picker, the status/payment selects, and the "Crear Orden" submit button. |
 
 ## Setup (once)
 
@@ -74,6 +76,26 @@ Two things can make it skip rather than fail:
 
 - **No contact with orders + phone number** — nothing to assert.
 - **WhatsApp container not connected** — `app/(app)/chats/layout.tsx` renders `EmptyChats` / `WhatsAppSettings` instead of the chat whenever the container isn't `connected`, and the page itself needs the messages API to succeed before it queries orders (`messages` and `orders` share one `try`). A connected container is a prerequisite for this spec, not a code regression.
+
+## Proving a refactor did not change behaviour
+
+An assertion written after a refactor only proves the behaviour still holds — it cannot prove it is *unchanged*, because nothing ran against the old code. To measure that, record a baseline from the pre-change code and replay it against the changed code.
+
+`contacts.spec.ts` does this for `/contacts`: it captures every rendered row (contact href plus all cell text) and compares it to `e2e/fixtures/contacts-rows.json`.
+
+```bash
+# 1. Record the baseline from the code BEFORE the change
+git stash -- "app/(app)/contacts/page.tsx"
+UPDATE_CONTACTS_SNAPSHOT=1 npx playwright test contacts.spec.ts -g "recorded snapshot"
+
+# 2. Replay it against the changed code
+git stash pop
+npx playwright test contacts.spec.ts -g "recorded snapshot"
+```
+
+Passing in step 2 means the rendered output is identical to the baseline, i.e. the change did not alter behaviour. Re-record (`UPDATE_CONTACTS_SNAPSHOT=1`) whenever the page's intended output changes, and commit the updated fixture.
+
+Caveat: the fixture records **rendered output**, so it also fails when the underlying data changes (a new contact, a new message bumping someone up the list). When it fails, check `git diff e2e/fixtures/` intent against the data — a diff caused by data alone is not a regression.
 
 ## Reusing a signed-in session
 

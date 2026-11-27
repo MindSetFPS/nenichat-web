@@ -65,5 +65,21 @@ test.describe('/orders', () => {
       await expect(page.getByLabel('Estado de la orden')).toBeVisible();
       await expect(page.getByLabel('Método de pago')).toBeVisible();
     });
+
+    test('the new order page renders the create form', async ({ page }) => {
+      test.skip(
+        !email || !password,
+        'Set E2E_EMAIL and E2E_PASSWORD (an account with a business) in .env.test.',
+      );
+
+      await page.goto('/orders/new');
+
+      await expect(page).toHaveURL(/\/orders\/new$/);
+      await expect(page.getByRole('heading', { name: 'Crear Nueva Orden' })).toBeVisible();
+      await expect(page.getByText('Cliente', { exact: true })).toBeVisible();
+      await expect(page.getByLabel('Estado de la orden')).toBeVisible();
+      await expect(page.getByLabel('Método de pago')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Crear Orden' })).toBeVisible();
+    });
   });
 });
