@@ -16,6 +16,8 @@ Current coverage:
 | `contacts.spec.ts` | *the filter input narrows the table and restores it when cleared* | Typing a non-matching value into "Filtrar" shows the empty state; clearing it restores the rows. Skips if the account has no contacts. |
 | `chat.spec.ts` | *a logged-out visitor cannot see it* | `/chats/[id]` redirects to `/login` and the message input never renders. |
 | `chat.spec.ts` | *loads the chat and shows every order for the contact* | `/chats/[id]` renders the header and composer, and every order the orders API reports for that contact is rendered as an `/orders/<order_number>` link — same set, no duplicates. Skips when no contact has orders or the WhatsApp container is not connected. |
+| `audience-members.spec.ts` | *loads the audience and its members* | `/audiences/members/[id]` resolves the audience name, renders the action buttons, and lists one row per member. |
+| `audience-members.spec.ts` | *the edit dialog shows the audience data and saves the edited values* | "Editar audiencia" opens the dialog prefilled with name/description, the apostrophe copy renders intact, and saving `PUT`s the edited values and refetches. |
 
 ## Setup (once)
 

@@ -71,7 +71,7 @@ export default function AudienceMembersPage() {
     try {
       const audienceDetails = await getAudienceDetails(audienceId);
       if (audienceDetails) setAudienceDetails(audienceDetails);
-      let initialMembers = await getAudienceMembers(audienceId);
+      const initialMembers = await getAudienceMembers(audienceId);
       setAudienceMembers(initialMembers);
 
       if (!selectionInitialized.current) {
@@ -90,7 +90,7 @@ export default function AudienceMembersPage() {
     if (!audienceDetails) return;
 
     try {
-      let response = await updateAudienceDetailsFromApi(audienceId, name, description);
+      const response = await updateAudienceDetailsFromApi(audienceId, name, description);
       if (!response.ok) {
         throw new Error("Failed to update audience");
       }
@@ -161,7 +161,7 @@ export default function AudienceMembersPage() {
           <DialogHeader>
             <DialogTitle>Edit Audience</DialogTitle>
             <DialogDescription>
-              Make changes to your audience here. Click save when you're done.
+              Make changes to your audience here. Click save when you&apos;re done.
             </DialogDescription>
           </DialogHeader>
           {audienceDetails && (
