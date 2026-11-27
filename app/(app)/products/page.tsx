@@ -38,7 +38,7 @@ export default async function ProductsPage() {
       products.sort((a, b) => (b.is_active ? 1 : 0) - (a.is_active ? 1 : 0));
       products = JSON.parse(JSON.stringify(products));
     }
-  } catch (err: any) {
+  } catch (err) {
     console.error('Error fetching products in server component:', err);
     error = 'No se pudieron cargar los productos.';
   }
