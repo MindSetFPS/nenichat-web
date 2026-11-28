@@ -10,6 +10,8 @@ import { useEffect, useMemo } from "react"
 import QrCodeSetupInstructions from "./qr-code-setup-instructions"
 import Hero from "./hero"
 import CheckWappAuthButton from "./check-wapp-auth-button"
+import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js"
+import type { Database } from "@/database.types"
 
 interface WhatsAppSetupPageProps {
     businessId: string;
@@ -35,12 +37,12 @@ export default function WhatsAppSetupPage({ businessId, initialStep = 1, initial
     useEffect(() => {
         if (step !== 2) return
 
-        const handleDbChange = (payload: any) => {
+        const handleDbChange = (payload: RealtimePostgresChangesPayload<Database['public']['Tables']['whatsapp-containers']['Row']>) => {
             if (payload.new && Object.keys(payload.new).length > 0) {
-                if (payload.new.qr_code_url) {
+                if ('qr_code_url' in payload.new && payload.new.qr_code_url) {
                     setQrCode(payload.new.qr_code_url)
                 }
-                const newUpdatedAt = payload.new.qr_code_updated_at
+                const newUpdatedAt = 'qr_code_updated_at' in payload.new ? payload.new.qr_code_updated_at : null
                 if (newUpdatedAt) {
                     setQrCodeUpdatedAt(newUpdatedAt)
                 }
