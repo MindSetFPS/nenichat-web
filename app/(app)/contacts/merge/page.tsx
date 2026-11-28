@@ -20,6 +20,8 @@ interface ContactCandidate extends Omit<IContact, 'id'> {
   id: string;
 }
 
+type ContactCandidatePayload = Omit<IContact, 'id'> & { id: string | number | null };
+
 export default function MergeContactsPage() {
   const [candidates, setCandidates] = useState<ContactCandidate[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
@@ -44,7 +46,7 @@ export default function MergeContactsPage() {
 
       // In Next.js, when data is serialized from server to client, BigInts are often converted to strings.
       // We'll work with strings for IDs on the client side to avoid issues.
-      setCandidates(data.map((c: any) => ({ ...c, id: c.id ? c.id.toString() : '' })));
+      setCandidates(data.map((c: ContactCandidatePayload) => ({ ...c, id: c.id ? c.id.toString() : '' })));
     } catch (error) {
       toast.error((error as Error).message);
     } finally {
