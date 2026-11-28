@@ -39,16 +39,16 @@ export function AssignToAudienceDialogContent({ contact, onSubmitSuccess, open, 
     }, []);
 
     const handleSubmit = async () => {
-        let updates: IAudienceUpdate[] = [];
+        const updates: IAudienceUpdate[] = [];
 
         // check every audience
         audiences.forEach((audience) => {
 
             // check if the audience is checked in the client at any moment
-            let isInClient = clientCheckedAudiences.some((a) => String(a.id) === String(audience.id));
+            const isInClient = clientCheckedAudiences.some((a) => String(a.id) === String(audience.id));
 
             // check if the audience was originally checked 
-            let isInServer = serverContactAudiences.some((a) => String(a.id) === String(audience.id));
+            const isInServer = serverContactAudiences.some((a) => String(a.id) === String(audience.id));
 
             // audience was originally unchecked, now it is checked
             if (isInClient && !isInServer) {
