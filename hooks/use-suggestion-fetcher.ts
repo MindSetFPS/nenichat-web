@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import type { SuggestionAction } from "@nenichat/domain/Suggestions/domain/ISuggestionAction"
+import type { IMessage } from "@nenichat/domain/Messages/domain/IMessage"
 import { useTokenUsageStore } from "@/stores/token-usage-store"
 
 interface UseSuggestionFetcherOptions {
-    lastMessages?: any[]
+    lastMessages?: IMessage[]
     initialSuggestions?: SuggestionAction[]
     textSuggestionCount?: number
     orderSuggestionCount?: number
@@ -26,17 +27,13 @@ export function useSuggestionFetcher({
     orderSuggestionCount = 2,
 }: UseSuggestionFetcherOptions): UseSuggestionFetcherReturn {
     const addUsage = useTokenUsageStore((s) => s.addUsage)
-    const [suggestions, setSuggestions] = useState<SuggestionAction[]>(initialSuggestions || [])
+    const [localSuggestions, setLocalSuggestions] = useState<SuggestionAction[] | null>(null)
     const [isReloading, setIsReloading] = useState(false)
     const [pendingCount, setPendingCount] = useState(0)
     const [tokenStats, setTokenStats] = useState<{ promptTokens: number; completionTokens: number } | null>(null)
     const abortRef = useRef<AbortController | null>(null)
 
-    useEffect(() => {
-        if (initialSuggestions) {
-            setSuggestions(initialSuggestions)
-        }
-    }, [initialSuggestions])
+    const suggestions = localSuggestions ?? initialSuggestions ?? []
 
     useEffect(() => {
         return () => abortRef.current?.abort()
@@ -50,13 +47,13 @@ export function useSuggestionFetcher({
         abortRef.current = controller
 
         setIsReloading(true)
-        setSuggestions([])
+        setLocalSuggestions([])
         setTokenStats(null)
 
         const total = textSuggestionCount + orderSuggestionCount
         setPendingCount(total)
 
-        let tokenAccum = { promptTokens: 0, completionTokens: 0 }
+        const tokenAccum = { promptTokens: 0, completionTokens: 0 }
 
         const onResponse = (data: { suggestion?: SuggestionAction | null; promptTokens?: number; completionTokens?: number }) => {
             const pt = data.promptTokens ?? 0
@@ -68,7 +65,8 @@ export function useSuggestionFetcher({
                 addUsage(pt, ct)
             }
             if (data.suggestion) {
-                setSuggestions(prev => [...prev, data.suggestion!])
+                const suggestion = data.suggestion
+                setLocalSuggestions(prev => [...(prev ?? []), suggestion])
             }
         }
 
@@ -105,7 +103,7 @@ export function useSuggestionFetcher({
                 .catch(err => { if (err.name !== 'AbortError') console.error("Error:", err) })
                 .finally(onFinally)
         }
-    }, [lastMessages, isReloading, textSuggestionCount, orderSuggestionCount])
+    }, [lastMessages, isReloading, textSuggestionCount, orderSuggestionCount, addUsage])
 
     return { suggestions, pendingCount, isReloading, tokenStats, reload }
 }
