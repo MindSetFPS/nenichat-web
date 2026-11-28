@@ -23,10 +23,10 @@ export default async function ContactsPage() {
     // get all the contacts from contacts table
     const result = await contactRepository.list(business.id, 0, 100);
     const contacts = Array.isArray(result) ? result : [];
-    let contactWithLastMessageTime = [];
+    const contactWithLastMessageTime = [];
 
     // get the last message time for each contact
-    for (let contact of contacts) {
+    for (const contact of contacts) {
         try {
             let lastMessage = null;
 
