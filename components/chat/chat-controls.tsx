@@ -15,13 +15,14 @@ import { useContactStore } from "@/stores/contact-store";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { CreateOrderForm } from "@/components/forms/create-order-form";
 import type { IMessageWithSender } from "@nenichat/domain/Messages/domain/IMessageWithSender";
+import type { IMessage } from "@nenichat/domain/Messages/domain/IMessage";
 import type { SuggestionAction } from "@nenichat/domain/Suggestions/domain/ISuggestionAction";
 import type { ProductOrder } from "@nenichat/domain/Orders/app/dto/product-order";
 import { mapExtractedProductsToEcommerceProducts } from "@nenichat/domain/Orders/app/product-matching";
 
 interface ChatControlsProps {
     phone?: string;
-    lastMessages?: any[];
+    lastMessages?: IMessage[];
     me?: IContact | null;
     suggestions?: SuggestionAction[];
 }

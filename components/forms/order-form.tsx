@@ -109,7 +109,7 @@ export function OrderForm({
     };
 
     // Update item fields
-    const updateItem = (index: number, field: keyof OrderItemRow, value: any) => {
+    const updateItem = (index: number, field: keyof OrderItemRow, value: string) => {
         const newItems = [...items];
         const item = { ...newItems[index] };
 
@@ -120,7 +120,6 @@ export function OrderForm({
                 item.unitPrice = product.price; // Default to product price
             }
         } else if (field === "quantity" || field === "unitPrice") {
-            // @ts-ignore
             item[field] = parseFloat(value) || 0;
         }
 

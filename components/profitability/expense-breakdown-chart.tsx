@@ -5,6 +5,7 @@ import {
     ChartContainer,
     ChartTooltip,
     ChartTooltipContent,
+    type ChartConfig,
 } from "@/components/ui/chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -41,13 +42,13 @@ export function ExpenseBreakdownChart({ expensesByCategory }: ExpenseBreakdownCh
         percentage: cat.percentage
     }));
 
-    const chartConfig = expensesByCategory.reduce((acc, cat) => {
+    const chartConfig = expensesByCategory.reduce<ChartConfig>((acc, cat) => {
         acc[cat.category_name] = {
             label: cat.category_name,
             color: cat.category_color
         };
         return acc;
-    }, {} as any);
+    }, {});
 
     return (
         <Card>

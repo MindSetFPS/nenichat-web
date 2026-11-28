@@ -16,6 +16,7 @@ import {
     SortingState,
     useReactTable,
     VisibilityState,
+    type Updater,
 } from "@tanstack/react-table";
 
 import {
@@ -85,7 +86,7 @@ export function DataTable<TData, TValue>({
     const isMobile = useIsMobile()
 
     const rowSelection = externalRowSelection ?? internalRowSelection;
-    const onRowSelectionChange = (updaterOrValue: any) => {
+    const onRowSelectionChange = (updaterOrValue: Updater<RowSelectionState>) => {
         const newValue = typeof updaterOrValue === 'function' ? updaterOrValue(rowSelection) : updaterOrValue;
         if (setExternalRowSelection) {
             setExternalRowSelection(newValue);

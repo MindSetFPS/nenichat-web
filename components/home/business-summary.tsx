@@ -81,7 +81,7 @@ export default function BusinessSummary({
     totalOrders: number;
     activeOrders: number;
     totalOrdersValue: number;
-    ordersToday: any[];
+    ordersToday: { product_name: string; count: number }[];
 }) {
     if (totalOrders === 0) return null;
 

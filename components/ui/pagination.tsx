@@ -3,8 +3,8 @@ import { Button } from "./button";
 type PaginationComponentProps = {
     pageSize: number,
     page: number,
-    setPage: (page: number) => any,
-    setPageSize?: (size: number) => any | undefined,
+    setPage: (page: number) => void,
+    setPageSize?: (size: number) => void,
     totalPages: number
 }
 

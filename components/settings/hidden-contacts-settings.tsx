@@ -8,12 +8,14 @@ import { getContactName } from "@nenichat/domain/Contacts/app/get-contact-name"
 import { getHiddenContactsAction } from "@/app/(app)/settings/actions"
 import { useRouter, useSearchParams } from "next/navigation"
 
+type HiddenContact = Awaited<ReturnType<typeof getHiddenContactsAction>>[number]
+
 /**
  * @function HiddenContactsSettings
  * @description Renders the list of hidden contacts.
  */
 export function HiddenContactsSettings() {
-    const [contacts, setContacts] = useState<any[]>([])
+    const [contacts, setContacts] = useState<HiddenContact[]>([])
     const [loading, setLoading] = useState(true)
     const router = useRouter()
     const searchParams = useSearchParams()

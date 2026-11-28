@@ -1,11 +1,12 @@
 import { AudienceForm } from "./forms/AudienceForm";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import type { IAudience } from "@nenichat/domain/Audiences/domain/IAudience";
 
 type CreateAudienceDialogProps = {
     isCreateDialogOpen: boolean,
-    setIsCreateDialogOpen: any,
-    handleCreateAudience: any,
+    setIsCreateDialogOpen: (open: boolean) => void,
+    handleCreateAudience: (name: string, description: string) => void,
 }
 
 export function CreateAudienceDialog({ isCreateDialogOpen, setIsCreateDialogOpen, handleCreateAudience }: CreateAudienceDialogProps) {
@@ -28,10 +29,10 @@ export function CreateAudienceDialog({ isCreateDialogOpen, setIsCreateDialogOpen
 }
 
 type DeleteAudienceDialogProps = {
-    isDeleteDialogOpen: any,
-    setIsDeleteDialogOpen: any,
-    selectedAudience: any,
-    handleDeleteAudience: any
+    isDeleteDialogOpen: boolean,
+    setIsDeleteDialogOpen: (open: boolean) => void,
+    selectedAudience: IAudience | null,
+    handleDeleteAudience: (id: number) => void
 }
 
 export function DeleteAudienceDialog({ isDeleteDialogOpen, setIsDeleteDialogOpen, handleDeleteAudience, selectedAudience }: DeleteAudienceDialogProps) {
