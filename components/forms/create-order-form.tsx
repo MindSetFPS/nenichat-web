@@ -59,8 +59,6 @@ export function CreateOrderForm({
         loadContacts();
     }, [providedContacts, setStoreContacts]);
 
-    let activeProducts: IProduct[];
-
     useEffect(() => {
         const loadProducts = async () => {
             if (products.length === 0) {
@@ -70,7 +68,7 @@ export function CreateOrderForm({
         loadProducts();
     }, [products.length, fetchProducts]);
 
-    activeProducts = products.filter((product) => product.is_active);
+    const activeProducts = products.filter((product) => product.is_active);
 
     const handleSubmit = async (values: OrderFormValues) => {
         setLoading(true);
