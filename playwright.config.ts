@@ -31,9 +31,16 @@ export default defineConfig({
     },
   },
   projects: [
+    // Signs in once per run and writes e2e/.auth/user.json for the tests that
+    // opt in with `test.use({ storageState: AUTH_FILE })`.
+    {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts$/,
+    },
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup'],
     },
   ],
   webServer: {
