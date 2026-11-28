@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useEffect, useMemo, useSyncExternalStore } from "react"
 import { Sparkles, RotateCw, ChevronUp, ChevronDown, ClipboardList, MessageSquareText } from "lucide-react"
 import { motion, AnimatePresence } from "motion/react"
 import { Button } from "../ui/button"
@@ -9,9 +9,32 @@ import { useSuggestionFetcher } from "@/hooks/use-suggestion-fetcher"
 import { SuggestionSection } from "./suggestion-section"
 import type { SuggestionAction } from "@nenichat/domain/Suggestions/domain/ISuggestionAction"
 import type { IContact } from "@nenichat/domain/Contacts/domain/IContact"
+import type { IMessage } from "@nenichat/domain/Messages/domain/IMessage"
+
+const EXPANDED_STORAGE_KEY = "chat-ai-suggestions-expanded"
+
+const expandedListeners = new Set<() => void>()
+
+function subscribeToExpanded(onChange: () => void) {
+    expandedListeners.add(onChange)
+    window.addEventListener("storage", onChange)
+    return () => {
+        expandedListeners.delete(onChange)
+        window.removeEventListener("storage", onChange)
+    }
+}
+
+function getExpandedSnapshot() {
+    return localStorage.getItem(EXPANDED_STORAGE_KEY) === "true"
+}
+
+function setExpandedState(value: boolean) {
+    localStorage.setItem(EXPANDED_STORAGE_KEY, String(value))
+    expandedListeners.forEach((listener) => listener())
+}
 
 interface ChatAiSuggestionsProps {
-    lastMessages?: any[]
+    lastMessages?: IMessage[]
     onSuggestionClick: (suggestion: string) => void
     onSuggestionAction?: (action: SuggestionAction) => void
     disabled?: boolean
@@ -31,7 +54,11 @@ export function ChatAiSuggestions({
     textSuggestionCount = 2,
     orderSuggestionCount = 2,
 }: ChatAiSuggestionsProps) {
-    const [isExpanded, setIsExpanded] = useState(false)
+    const isExpanded = useSyncExternalStore(
+        subscribeToExpanded,
+        getExpandedSnapshot,
+        () => false
+    )
     const { suggestions, pendingCount, isReloading, tokenStats, reload } = useSuggestionFetcher({
         lastMessages,
         initialSuggestions,
@@ -42,17 +69,8 @@ export function ChatAiSuggestions({
     const textSuggestions = useMemo(() => suggestions.filter(s => s.action === "send_message"), [suggestions])
     const formSuggestions = useMemo(() => suggestions.filter(s => s.action === "open_form"), [suggestions])
 
-    useEffect(() => {
-        const stored = localStorage.getItem("chat-ai-suggestions-expanded")
-        if (stored !== null) {
-            setIsExpanded(stored === "true")
-        }
-    }, [])
-
     const toggleExpanded = () => {
-        const newState = !isExpanded
-        setIsExpanded(newState)
-        localStorage.setItem("chat-ai-suggestions-expanded", String(newState))
+        setExpandedState(!isExpanded)
     }
 
     const handleReload = () => {
