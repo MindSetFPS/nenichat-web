@@ -64,7 +64,7 @@ export function AudiencesTable({
             if (checked) {
                 onSelectionChange([...selectedAudiences, audience]);
             } else {
-                let d = selectedAudiences.filter((a) => String(a.id) !== String(audience.id))
+                const d = selectedAudiences.filter((a) => String(a.id) !== String(audience.id))
                 onSelectionChange(d);
             }
         }
