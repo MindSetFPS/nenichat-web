@@ -17,6 +17,13 @@ export function HideContactDialogContent({ contact, onSubmitSuccess, open, onOpe
     const [isHidden, setIsHidden] = useState(false)
     const [loading, setLoading] = useState(false)
 
+    async function isContactHidden() {
+        const res = await fetch(`/api/contacts/${contact.id}/hide`, {
+            method: 'GET',
+        })
+        return res.ok
+    }
+
     useEffect(() => {
         if (open && contact.id) {
             isContactHidden().then(setIsHidden)
@@ -40,17 +47,6 @@ export function HideContactDialogContent({ contact, onSubmitSuccess, open, onOpe
             console.error('Error hiding contact')
         }
         setLoading(false)
-    }
-
-    async function isContactHidden() {
-        const res = await fetch(`/api/contacts/${contact.id}/hide`, {
-            method: 'GET',
-        })
-        if (res.ok) {
-            return true
-        } else {
-            return false
-        }
     }
 
     async function unhideContact() {
