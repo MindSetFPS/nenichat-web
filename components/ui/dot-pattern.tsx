@@ -97,11 +97,12 @@ export function DotPattern({
     (_, i) => {
       const col = i % Math.ceil(dimensions.width / width)
       const row = Math.floor(i / Math.ceil(dimensions.width / width))
+      const seed = (i * 9301 + 49297) % 233280
       return {
         x: col * width + cx,
         y: row * height + cy,
-        delay: Math.random() * 5,
-        duration: Math.random() * 3 + 2,
+        delay: (seed / 233280) * 5,
+        duration: (seed / 233280) * 3 + 2,
       }
     }
   )
