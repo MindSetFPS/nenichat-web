@@ -25,18 +25,14 @@ interface TemplateComposerProps {
 }
 
 export function TemplateComposer({ open, onOpenChange, onSave, initialData }: TemplateComposerProps) {
-    const [name, setName] = useState("")
-    const [message, setMessage] = useState("")
+    const [name, setName] = useState(initialData?.name ?? "")
+    const [message, setMessage] = useState(initialData?.message ?? "")
     const textareaRef = useRef<HTMLTextAreaElement>(null)
     const { products, fetchProducts } = useProductStore()
 
     useEffect(() => {
-        if (open) {
-            setName(initialData?.name ?? "")
-            setMessage(initialData?.message ?? "")
-            if (products.length === 0) fetchProducts()
-        }
-    }, [open, initialData])
+        if (open && products.length === 0) fetchProducts()
+    }, [open, products.length, fetchProducts])
 
     const preview = renderTemplate(message, { products })
     const hasVariable = message.includes("{products}")
