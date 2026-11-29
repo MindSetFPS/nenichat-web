@@ -27,7 +27,7 @@ export function AnimatedCounter({
     const [displayValue, setDisplayValue] = useState(0);
 
     useEffect(() => {
-        let start = 0;
+        const start = 0;
         const end = value;
         const duration = 1500; // 1.5 seconds
         const startTime = performance.now();
