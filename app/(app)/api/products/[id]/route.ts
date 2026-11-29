@@ -117,8 +117,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
           const absolutePath = path.join(process.cwd(), 'public', imagePath);
           try {
             await fs.unlink(absolutePath);
-          } catch (fsError: any) {
-            if (fsError.code === 'ENOENT') {
+          } catch (fsError) {
+            if ((fsError as NodeJS.ErrnoException).code === 'ENOENT') {
               console.warn(`File not found on disk, skipping deletion: ${absolutePath}`);
             } else {
               console.error(`Failed to delete file ${absolutePath}:`, fsError);
