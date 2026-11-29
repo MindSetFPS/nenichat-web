@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { SupabaseExpenseRepository } from '@nenichat/domain/Expenses/infra/persistance/SupabaseExpenseRepository';
 import { getBusinessFromUser } from '@/lib/user-auth';
+import { getErrorMessage } from '@/lib/utils'
+import type { IExpense } from '@nenichat/domain/Expenses/domain/IExpense';
 
 /**
  * GET /api/expenses/[id]
@@ -32,10 +34,10 @@ export async function GET(
         }
 
         return NextResponse.json(expense);
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error fetching expense:', error);
         return NextResponse.json(
-            { error: 'Failed to fetch expense', details: error.message },
+            { error: 'Failed to fetch expense', details: getErrorMessage(error) },
             { status: 500 }
         );
     }
@@ -62,7 +64,7 @@ export async function PUT(
         const { id } = await params;
         const body = await request.json();
 
-        const updates: any = {};
+        const updates: Partial<IExpense> = {};
         if (body.category_id !== undefined) updates.category_id = parseInt(body.category_id);
         if (body.amount !== undefined) updates.amount = parseFloat(body.amount);
         if (body.description !== undefined) updates.description = body.description;
@@ -82,10 +84,10 @@ export async function PUT(
         }
 
         return NextResponse.json(expense);
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error updating expense:', error);
         return NextResponse.json(
-            { error: 'Failed to update expense', details: error.message },
+            { error: 'Failed to update expense', details: getErrorMessage(error) },
             { status: 500 }
         );
     }
@@ -120,10 +122,10 @@ export async function DELETE(
         }
 
         return NextResponse.json({ success: true });
-    } catch (error: any) {
+    } catch (error) {
         console.error('Error deleting expense:', error);
         return NextResponse.json(
-            { error: 'Failed to delete expense', details: error.message },
+            { error: 'Failed to delete expense', details: getErrorMessage(error) },
             { status: 500 }
         );
     }
