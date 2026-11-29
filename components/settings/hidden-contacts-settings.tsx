@@ -5,10 +5,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Spinner } from "@/components/ui/spinner"
 import ContactAvatar from "@/components/contact-avatar"
 import { getContactName } from "@nenichat/domain/Contacts/app/get-contact-name"
-import { getHiddenContactsAction } from "@/app/(app)/settings/actions"
+import type { IContact } from "@nenichat/domain/Contacts/domain/IContact"
 import { useRouter, useSearchParams } from "next/navigation"
 
-type HiddenContact = Awaited<ReturnType<typeof getHiddenContactsAction>>[number]
+type HiddenContact = IContact
 
 /**
  * @function HiddenContactsSettings
@@ -23,7 +23,13 @@ export function HiddenContactsSettings() {
     useEffect(() => {
         async function fetchContacts() {
             try {
-                const data = await getHiddenContactsAction()
+                const response = await fetch('/api/contacts/hidden', {
+                    credentials: 'include',
+                })
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch hidden contacts: ${response.status}`)
+                }
+                const data: HiddenContact[] = await response.json()
                 setContacts(data)
             } catch (err) {
                 console.error('Error fetching hidden contacts:', err)

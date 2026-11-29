@@ -2,8 +2,7 @@
 
 import { CheckCircle2, Loader2 } from "lucide-react";
 import CheckWappConnectionButton from "../connections/whatsapp/check-wapp-connection-button";
-import { setContactAsUserAction } from "@/app/(app)/settings/actions";
-import { getWappDevices, WappContainerRef } from "@/lib/wapp/wapp-api";
+import { getWappDevices, WappContainerRef, setContactAsUser } from "@/lib/wapp/wapp-api";
 import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { useWappStore } from "@/stores/wapp-store";
@@ -28,7 +27,7 @@ export default function WappConnected({ container, businessId }: { container: Wa
             if (data?.devices?.[0]?.device) {
                 const phone = data.devices[0].device.split(':')[0];
                 setMe({ phone_number: phone, is_user: true });
-                await setContactAsUserAction(phone);
+                await setContactAsUser(phone);
             }
         } catch (error) {
             console.error('Error fetching device:', error);

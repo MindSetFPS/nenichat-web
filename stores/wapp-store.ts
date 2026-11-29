@@ -1,8 +1,7 @@
 import { create } from 'zustand';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { container_states } from '@nenichat/domain/Containers/Domain/container-states';
-import { getWappInfo, type WappAppInfo } from '@/lib/wapp/wapp-api';
-import { getMyContactAction } from '@/app/(app)/settings/actions';
+import { getMyContact, getWappInfo, type WappAppInfo } from '@/lib/wapp/wapp-api';
 
 /**
  * Cache for the WhatsApp settings screen.
@@ -107,7 +106,7 @@ export const useWappStore = create<WappState>((set, get) => ({
             return;
         }
 
-        const contact = await getMyContactAction();
+        const contact = await getMyContact();
         set({
             me: contact ? { phone_number: contact.phone_number, is_user: !!contact.is_user } : null,
             isMeLoaded: true,
