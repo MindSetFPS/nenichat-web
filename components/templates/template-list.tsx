@@ -52,7 +52,7 @@ export function TemplateList({ initialTemplates }: TemplateListProps) {
         setTemplates((prev) => [saved, ...prev])
       }
       setComposerOpen(false)
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error saving template:", error)
     }
   }
@@ -62,7 +62,7 @@ export function TemplateList({ initialTemplates }: TemplateListProps) {
       const res = await fetch(`/api/templates/${id}`, { method: 'DELETE' })
       if (!res.ok) throw new Error('Failed to delete')
       setTemplates((prev) => prev.filter((t) => t.id !== id))
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error deleting template:", error)
     }
   }
@@ -78,6 +78,7 @@ export function TemplateList({ initialTemplates }: TemplateListProps) {
           icon={<FileText className="w-12 h-12 text-primary" strokeWidth={1.5} />}
         />
         <TemplateComposer
+          key={editingTemplate?.id ?? "new"}
           open={composerOpen}
           onOpenChange={(open) => { setComposerOpen(open); if (!open) setEditingTemplate(null); }}
           onSave={handleSave}
@@ -128,6 +129,7 @@ export function TemplateList({ initialTemplates }: TemplateListProps) {
       </div>
 
       <TemplateComposer
+        key={editingTemplate?.id ?? "new"}
         open={composerOpen}
         onOpenChange={(open) => { setComposerOpen(open); if (!open) setEditingTemplate(null); }}
         onSave={handleSave}
