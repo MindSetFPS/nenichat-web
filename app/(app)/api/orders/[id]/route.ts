@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { SupabaseOrderRepository } from "@nenichat/domain/Orders/infra/persistance/SupabaseOrderRepository";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getBusinessFromUser } from "@/lib/user-auth";
+import type { IOrder } from "@nenichat/domain/Orders/domain/IOrder";
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -24,7 +25,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         const { items } = body;
 
         // Define allowed fields for order update
-        const allowedFields = [
+        const allowedFields: (keyof IOrder)[] = [
             'contact_id',
             'shipping_address',
             'shipping_cost',
@@ -37,7 +38,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         ];
 
         // Construct updates object with only defined fields
-        const updates: any = {};
+        const updates: Partial<IOrder> = {};
         for (const field of allowedFields) {
             if (body[field] !== undefined) {
                 updates[field] = body[field];
