@@ -36,7 +36,7 @@ export function HeroChatAnimation() {
 
                     <div id="bot-thoughts-1" className="text-sm">
                         <div className="animate-chat-bubble" style={{ animationDelay: '1.5s' }}>
-                            <ShimmerText > Buscando el producto "Optimus Prime".</ShimmerText>
+                            <ShimmerText > Buscando el producto &quot;Optimus Prime&quot;.</ShimmerText>
                         </div>
 
                         <div className="animate-chat-bubble" style={{ animationDelay: '2.5s' }}>
@@ -173,7 +173,7 @@ export function HeroChatAnimation() {
                                 <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 border border-blue-100 dark:border-blue-800 flex items-start gap-2">
                                     <Package className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
                                     <p className="text-xs text-blue-600 dark:text-blue-400 leading-relaxed">
-                                        Tracking number generated. You'll receive updates automatically.
+                                        Tracking number generated. You&apos;ll receive updates automatically.
                                     </p>
                                 </div>
                             </div>

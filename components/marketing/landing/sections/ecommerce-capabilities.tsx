@@ -24,7 +24,7 @@ export default function EcommerceCapabilities() {
                                 <div>
                                     <h3 className="text-xl font-bold mb-1">Tu Catálogo nunca miente</h3>
                                     <p className="text-muted-foreground">
-                                        Si vendes la última pieza, se marca como agotado automáticamente. Adiós a la pena de decirle al cliente: "Uy nena, ya se me acabó, te quedo mal".                                    </p>
+                                        Si vendes la última pieza, se marca como agotado automáticamente. Adiós a la pena de decirle al cliente: &quot;Uy nena, ya se me acabó, te quedo mal&quot;.                                    </p>
                                 </div>
                             </div>
 
@@ -33,7 +33,7 @@ export default function EcommerceCapabilities() {
                                     <Truck className="h-6 w-6 text-blue-500" />
                                 </div>
                                 <div>
-                                    <h3 className="text-xl font-bold mb-1">De "Pendiente" a "Enviado".</h3>
+                                    <h3 className="text-xl font-bold mb-1">De &quot;Pendiente&quot; a &quot;Enviado&quot;.</h3>
                                     <p className="text-muted-foreground">
                                         Organiza el caos con etiquetas en cada chat: Por Pagar, Empacando, Enviado. Nunca más volverás a olvidarte de una venta.                                    </p>
                                 </div>
