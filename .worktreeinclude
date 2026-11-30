@@ -1,0 +1,3 @@
+.env
+.env.test
+next-env.d.ts
