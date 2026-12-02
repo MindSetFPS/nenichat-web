@@ -68,13 +68,14 @@ export function ContactInitializer({ children }: ContactInitializerProps) {
             }
         }
 
-        // Filter out contacts that are already in the store
+        // Refetch contacts that are missing OR cached without a database id
+        // (placeholder rows built from chat data carry `id: null`, and must be
+        // replaced with the real contact row so links to /contacts/[id] work).
         const toFetch = lookups.filter((lookup) => {
-            if (lookup.is_lid) {
-                return !contactsByLid.has(lookup.value);
-            }
-            const normalized = lookup.value.replace(/[^\d]/g, '');
-            return !contactsByPhone.has(normalized);
+            const cached = lookup.is_lid
+                ? contactsByLid.get(lookup.value)
+                : contactsByPhone.get(lookup.value.replace(/[^\d]/g, ''));
+            return !cached?.id;
         });
 
         // No contacts to fetch

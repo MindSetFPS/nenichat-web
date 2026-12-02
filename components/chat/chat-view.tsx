@@ -67,9 +67,19 @@ export default function ChatView({
 
   const router = useRouter()
   const isMobile = useIsMobile()
-  const getContact = useContactStore((state) => state.getContact)
+  // Select through the store so this component re-renders once the contact
+  // store is populated (e.g. by ContactInitializer), instead of freezing the
+  // first lookup.
+  const storedContact = useContactStore((state) => (jid ? state.getContact(jid) : undefined))
 
-  const contact = initialContact || (jid ? getContact(jid) : "unknown")
+  // A chat can address a phone/LID that has no contact row yet (the bridge has
+  // not seen a message from them). Fall back to the chat itself so the header
+  // shows the WhatsApp name/number instead of the literal "unknown".
+  const contact =
+    (initialContact?.id ? initialContact : undefined) ??
+    (storedContact?.id ? storedContact : undefined) ??
+    initialContact ??
+    storedContact
 
   const messages = storedMessages ?? initialMessages
 
@@ -157,7 +167,7 @@ export default function ChatView({
             {isGroup ? (
               <h1 className="text-lg md:text-2xl font-bold">{getContactName(contact, chat) || "Unknown"}</h1>
             ) : (
-              <ChatHeader contact={contact!} />
+              <ChatHeader contact={contact} fallbackName={chat?.name || jid} />
             )}
           </div>
         </div>

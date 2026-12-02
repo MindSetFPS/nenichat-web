@@ -122,6 +122,7 @@ export default async function ChatPage({
     const ordersJson = JSON.parse(JSON.stringify(ordersWithItems))
     const mostRecentMessages = [...messagesJson].reverse().slice(-10)
     const contactJson = JSON.parse(JSON.stringify(contactInfo))
+    const chatJson = JSON.parse(JSON.stringify(chatData))
 
     return (
       <div className="h-dvh flex flex-col">
@@ -132,6 +133,7 @@ export default async function ChatPage({
           isGroup={false}
           me={me}
           initialContact={contactJson}
+          chat={chatJson}
         />
 
         <ChatControls

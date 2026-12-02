@@ -5,11 +5,12 @@ import { IContact } from "@nenichat/domain/Contacts/domain/IContact";
 import { getContactName } from "@nenichat/domain/Contacts/app/get-contact-name";
 
 interface ChatHeaderProps {
-    contact: IContact;
+    contact?: IContact;
+    fallbackName?: string;
 }
 
-export default function ChatHeader({ contact }: ChatHeaderProps) {
-    const contactName = getContactName(contact) || "Unknown"
+export default function ChatHeader({ contact, fallbackName }: ChatHeaderProps) {
+    const contactName = getContactName(contact) || fallbackName || "Unknown"
 
     return (
         <div className="flex items-center justify-between w-full">
@@ -23,9 +24,13 @@ export default function ChatHeader({ contact }: ChatHeaderProps) {
                     </Avatar>
                     <div>
 
-                        <Link href={`/contacts/${contact?.id || "#"}`}>
+                        {contact?.id ? (
+                            <Link href={`/contacts/${contact.id}`}>
+                                <h1 className="text-lg md:text-xl font-bold ">{contactName}</h1>
+                            </Link>
+                        ) : (
                             <h1 className="text-lg md:text-xl font-bold ">{contactName}</h1>
-                        </Link>
+                        )}
                     </div>
                 </div>
             </div>
