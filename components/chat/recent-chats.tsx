@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { useIsMobile } from '@/hooks/use-mobile'
+import { useIsHydrated } from '@/hooks/use-is-hydrated'
 import { PageHeader } from '../ui/page-header'
 import { IChat } from '@nenichat/domain/Chats/domain/IChat'
 import { IContact } from '@nenichat/domain/Contacts/domain/IContact'
@@ -29,13 +30,17 @@ export function RecentChats({ chatsSortedByLastMessage: chatsSortedByLastMessage
     const getContact = useContactStore((state) => state.getContact)
     const contactsByPhone = useContactStore((state) => state.contactsByPhone)
     const contactsByLid = useContactStore((state) => state.contactsByLid)
+    // The contact store is persisted to localStorage and rehydrates synchronously
+    // on the client, so its contents differ between the server render and hydration.
+    // Ignore it for the initial render, then apply it once hydrated.
+    const isHydrated = useIsHydrated()
 
     // Transform chats to contacts, filter hidden, sort by last_message_time
     const visibleContacts: (IContact & { chat: IChat; chat_jid: string; last_message_time: Date | null })[] = useMemo(() => {
         return chatsToFetch
             .map(chat => ({
                 chat,
-                contact: getContact(chat.jid)
+                contact: isHydrated ? getContact(chat.jid) : undefined
             }))
             .filter(({ contact }) => !contact?.is_hidden)
             .map(({ chat, contact }) => ({
@@ -49,7 +54,7 @@ export function RecentChats({ chatsSortedByLastMessage: chatsSortedByLastMessage
                 const timeB = b.last_message_time ? new Date(b.last_message_time).getTime() : 0;
                 return timeB - timeA;
             });
-    }, [chatsToFetch, getContact, contactsByPhone, contactsByLid])
+    }, [chatsToFetch, isHydrated, getContact, contactsByPhone, contactsByLid])
 
     // Check if we're viewing a specific chat (has an ID after /chats/)
     const isViewingChat = pathname.match(/^\/chats\/[^/]+$/)
