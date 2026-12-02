@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from "react"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Spinner } from "@/components/ui/spinner"
 import ContactAvatar from "@/components/contact-avatar"
 import { getContactName } from "@nenichat/domain/Contacts/app/get-contact-name"
@@ -79,6 +79,7 @@ export function HiddenContactsSettings() {
                                 : `${contact.phone_number}@s.whatsapp.net`;
                         }
                         if (!chatJid) return null;
+                        const name = getContactName(contact)
                         return (
                             <div
                                 key={contact.id}
@@ -86,14 +87,14 @@ export function HiddenContactsSettings() {
                                 className='flex items-center gap-4 p-3 rounded-2xl hover:bg-accent/50 transition-colors border border-transparent hover:border-border cursor-pointer'
                             >
                                 <Avatar className="h-12 w-12 border-2 border-background shadow-sm">
-                                    <ContactAvatar seed={getContactName(contact)!} />
+                                    <ContactAvatar seed={name} />
                                     <AvatarFallback className="bg-primary/10 text-primary">
-                                        <AvatarImage src="https://github.com/shadcn.png" />
+                                        {name.substring(0, 2).toUpperCase()}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="flex-1 min-w-0">
                                     <p className="font-bold text-sm truncate">
-                                        {getContactName(contact)}
+                                        {name}
                                     </p>
                                     <p className="text-xs text-muted-foreground">Ver chat</p>
                                 </div>
