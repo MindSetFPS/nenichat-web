@@ -6,7 +6,7 @@
 
 | ID | Priority | Status | Description | Steps to Reproduce | Expected | Actual | File(s) |
 |----|----------|--------|-------------|---------------------|----------|--------|---------|
-| 3 | P1 | Open | Recent chats show empty contact names on prod build | 1. Production build 2. Load chats list | All contact names display | Some names empty on first load; show after clicking contact and returning | `components/chat/recent-chats.tsx`, `components/chat/chat-item.tsx`, `components/contact-initializer.tsx` |
+| 3 | P1 | Open | Recent chats show empty contact names on prod build | **Deterministic (proved in `components/chat/recent-chats.test.tsx`):** 1. Load `/chats` with an empty contact store (cold load / cleared localStorage) 2. Inspect the row `RecentChats` passes to `ChatItem` — it has only `chat`, `chat_jid`, `last_message_time` 3. `getContactName(row, row.chat)` returns `""` and the row renders blank with the `"C"` avatar fallback. Also reproducible by failing `/api/contacts/batch` (including when `business?.id` is undefined and is sent as `business_id: undefined`) | Every chat row shows a name once contacts are available | Confirmed root cause: `chatsToFetch.map(...).filter(({contact}) => !contact?.is_hidden)` keeps rows whose contact is `undefined` because `!undefined?.is_hidden === true`; the next stage then does `{...contact!}`, and spreading `undefined` contributes no fields. The row is still annotated `IContact & {...}`, so the compiler cannot object. `IChat.name` is `""` for 1:1 chats, so `getContactName` falls through to `""`. `ContactInitializer` resolves contacts after first paint, which is why names appear after navigating and returning | `components/chat/recent-chats.tsx:34-52`, `components/chat/chat-item.tsx:17`, `components/contact-initializer.tsx:86-108` |
 | 4 | P1 | Open | Orders list shows contact ID instead of name | 1. Production build 2. Load orders list | Contact name displays | Sometimes shows `#123` (contact_id) instead of name | `components/orders/contact-name-cell.tsx` |
 | 5 | P1 | Open | Editing an order silently overwrites `payment_status` with `paid` | 1. Open an order whose `amount_paid` equals `total_amount` but is marked `refunded` (or `unpaid`) 2. Open its edit page 3. Save without touching the payment select | Stored payment status is preserved unless the operator changes it | `effectivePaymentStatus` forces `"paid"` when `totalAmount === amountPaid && totalAmount > 0`, so the select shows "Pagado" and the update writes it back | `components/forms/order-form.tsx` |
 | 6 | P2 | Open | Paid amount cannot be viewed or edited unless status is "Parcial" | 1. Open an order with `amount_paid > 0` whose status is `unpaid` or `paid` 2. Look for the amount field | Operator can always see and correct the amount paid | "Importe pagado" input only renders when `effectivePaymentStatus === "partial"` | `components/forms/order-form.tsx` |
@@ -25,8 +25,6 @@
 | 19 | P3 | Open | Contact summary totals (all-time) disagree with its orders table (this month) | 1. Open /contacts/[id] | Tiles and table describe the same period | Tiles sum every order; the table defaults to `selectedDateDefault="this-month"` | `components/contacts/contact-detail.tsx` |
 | 20 | P3 | Open | Column visibility dropdown shows raw column ids instead of header labels | 1. Open any table 2. Open the "Columnas" menu | Labels match the table headers | Uses `column.id` ("units sold") rather than the header ("Ventas"), and `replace("_", " ")` only replaces the first underscore | `components/data-table.tsx` |
 | 21 | P3 | Open | `middleware` file convention is deprecated | 1. Run `next build` | No deprecation warning | Next 16 warns to rename `middleware.ts` to `proxy.ts` | `middleware.ts` |
-| 23 | P1 | Open | `npm run lint` crashes | 1. `npm run lint` | Lint runs | `Cannot find module 'next/dist/compiled/babel/eslint-parser'`; `next ^16.1.1` vs `eslint-config-next 16.0.1`; both npm and pnpm lockfiles present | `package.json`, `eslint.config.mjs`, `package-lock.json`, `pnpm-lock.yaml` |
-| 24 | P1 | Open | No tests are discovered | 1. `npm test -- --listTests` | Test suite runs | Jest finds 0 test files in the repo | `jest.config.ts` |
 | 25 | P1 | Open | Checkout/billing is mock | 1. Open `/checkout` 2. Submit payment | Real provider charge + persisted subscription | Only mutates local `plan-store`; no Stripe/MercadoPago integration anywhere | `app/(app)/checkout/page.tsx`, `components/checkout/payment-form.tsx`, `stores/plan-store.ts` |
 | 26 | P1 | Open | `/api/profile` returns hardcoded fake profile | 1. `GET /api/profile` | Authenticated profile data | Returns a fixed "Daniel" object; real logic is commented out | `app/(app)/api/profile/route.ts` |
 | 27 | P1 | Open | No ToS/Privacy pages | 1. Browse site | Legal pages exist | No terms/privacy route was found | `app/(marketing)/*` |
@@ -34,11 +32,12 @@
 | 29 | P2 | Open | `/plans` route is empty but linked | 1. Open `/checkout` or plans navigation | Plans page renders | `app/(app)/plans/` exists with no `page.tsx` | `app/(app)/plans/`, `app/(app)/checkout/page.tsx` |
 | 30 | P2 | Open | Business Intelligence page is hardcoded mock | 1. Open `/bi` 2. Ask a question | Real business data | Hardcoded charts/conversations; submit returns a canned "preview" message | `app/(app)/bi/page.tsx` |
 | 31 | P2 | Open | `@nenichat/domain` is unpinned | 1. Fresh clone + install | Reproducible build | Depends on `github:MindSetFPS/nenichat-domain#main`; upstream pushes can break builds | `package.json` |
-| 32 | P3 | Open | `.gitignore` still corrupted; dual lockfiles | 1. Inspect repo | Clean ignore list + one lockfile | Pasted absolute paths remain; ignores `data` and `./public/images`; both `package-lock.json` and `pnpm-lock.yaml` tracked | `.gitignore`, `package-lock.json`, `pnpm-lock.yaml` |
+| 32 | P3 | Partly fixed | `.gitignore` still contains pasted absolute paths; dual lockfiles | 1. Inspect `.gitignore` 2. `git ls-files package-lock.json pnpm-lock.yaml` | Clean ignore list + one lockfile | `.gitignore` still has pasted absolute paths (lines 55-57) and `.codegraph/.gitignore` duplicated 4× (lines 60, 62, 64). **Lockfiles:** `pnpm-lock.yaml` is now tracked (commit `7ff53fd`) and is the maintained one; `package-lock.json` is still tracked and still wins in `Dockerfile:26`, so the Docker image builds with `npm ci` and skips the `pnpm-workspace.yaml` overrides. Remaining work: switch the Dockerfile to pnpm, then drop `package-lock.json` | `.gitignore`, `package-lock.json`, `Dockerfile` |
 | 33 | P1 | Open | Signup is open; no invite allowlist | 1. Open `/signup` as an uninvited user | Only selected testers can register | Any visitor can create an account/business; no allowlist check | `app/signup/*`, auth flow |
 | 34 | P2 | Open | Es-MX audit needed on tester flows | 1. Walk onboarding, chats, orders, profile | All copy Spanish (MX), MXN, Mexico timezone | English strings remain (e.g., profile "Sign Out"/"Profile Not Found"), and currency/timezone are not verified | `app/(app)/profile/page.tsx`, tester-facing components |
 | 35 | P1 | Open | "Editar audiencia" can never save | 1. Open `/audiences/members/[id]` 2. Click "Editar audiencia" 3. Change the name 4. Click "Save changes" | Audience is updated, the dialog closes, and the header shows the new name | The page `PUT`s `/api/audiences/[id]`, but that route exports only `GET` and `DELETE`, so the request returns 405 with an empty body (verified); the page throws and toasts "Failed to update audience." Editing an audience is impossible through the UI | `app/(app)/audiences/members/[id]/page.tsx` (`handleEditAudienceDetails`), `app/(app)/api/audiences/[id]/route.ts`, `domain/src/Audiences/app/update-audience-details-from-api.ts` |
 | 36 | P1 | Open | "Guardar cambios" wipes an audience's members | 1. Open `/audiences/members/[id]` for an audience with members 2. Wait for the rows to render 3. Click "Guardar cambios" without touching "Cambiar miembros" | Nothing changes, or the currently selected members are saved | `rowSelection` starts as `{}` and is only filled from `initialMembersIds` when the "Cambiar miembros" toggle runs, so the POST body is `{contactIds:{}}`; `updateAudienceMembers` deletes every `audience_contacts` row for the audience and then inserts nothing, silently emptying it | `app/(app)/audiences/members/[id]/page.tsx` (`onToggleChangeMembers`, `handleSaveMembers`), `app/(app)/api/audiences/[id]/members/route.ts`, `domain/src/Audiences/infra/persistance/SupabaseAudienceContactRepository.ts` |
+| 37 | P3 | Open | Chat row's `last_message_time` is a string at runtime but typed `Date \| null` | 1. Load `/chats` 2. Inspect the row `RecentChats` passes to `ChatItem` | Type matches the runtime value | Chats arrive as a JSON string from the server and are `JSON.parse`d, so `last_message_time` is an ISO string; the row is annotated `IContact & { last_message_time: Date \| null }` and the compiler accepts it. Harmless today only because `ChatItem` does `dateToHuman(String(contact.last_message_time))`; any real `Date` method on that field would throw | `components/chat/recent-chats.tsx:34-52`, `components/chat/chat-item.tsx:36` |
 
 ---
 
@@ -49,7 +48,7 @@ Small invite-only, free beta for friends/customers in Mexico. One loop: invite �
 **Fix before testers**
 
 - IDs **3, 4, 5** — contact names in chats/orders, `payment_status` overwrite
-- ID **23** — lint must run (warnings OK)
+- ~~ID **23** — lint must run~~ — **done** (2026-11-28: 0 errors, warnings only)
 - ID **26** — fake `/api/profile` (fix or hide profile)
 - ID **28** — basic error logging
 - ID **33** — invite allowlist
@@ -58,7 +57,8 @@ Small invite-only, free beta for friends/customers in Mexico. One loop: invite �
 
 **Later**
 
-- Everything else: billing (25), plans (29), BI (30), product images (12), broad tests (24), analytics bugs (9, 10, 11, 17, 19)
+- Everything else: billing (25), plans (29), BI (30), product images (12), analytics bugs (9, 10, 11, 17, 19), typed-vs-runtime lies (37)
+- ~~broad tests (24)~~ — **no longer accurate** (2026-11-28: Jest runs, 4 suites)
 - CR-7, CR-9 (hide profile instead), CR-11/CR-12 (fix if easy), CR-15
 
 **Don't leak** one business's data to another — friends are still separate tenants.
@@ -74,6 +74,8 @@ Small invite-only, free beta for friends/customers in Mexico. One loop: invite �
 | 1 | P1 | Recent chats show wrong contact names | 2026-09-02 | `components/chat/recent-chats.tsx` |
 | 2 | P1 | Orders list shows wrong contact names | 2026-09-02 | `app/(app)/orders/page.tsx`, `components/orders/table/columns.tsx` |
 | 22 | P0 | Production build failed type-check (137 errors across 18 files) | 2026-11-19 | chart components, `components/ui/chart.tsx`, `components/theme-provider.tsx`, `components/orders/contact-name-cell.tsx`, `components/orders/table/columns.tsx` |
+| 23 | P1 | `npm run lint` crashes on a missing babel parser and fails on 30k+ build-output problems | Verified 2026-11-28 — exits 0 with 68 warnings, 0 errors (warnings only). Note `coverage/**` is still not in `globalIgnores`, so the stray `coverage/lcov-report/block-navigation.js` warning remains | `package.json`, `eslint.config.mjs`, `package-lock.json` |
+| 24 | P1 | No tests are discovered (Jest found 0 files) | Verified 2026-11-28 — `npm test -- --listTests` finds 4 suites: `components/assign-to-audience-dialog-content.test.tsx`, `components/chat/recent-chats.test.tsx`, `app/(app)/api/orders/route.test.ts`, `app/(app)/api/analytics/profitability/route.test.ts`; `npm test` passes | `jest.config.ts` |
 
 ---
 

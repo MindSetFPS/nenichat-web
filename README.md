@@ -123,7 +123,7 @@ Once a business adopts Nenichat, switching costs are high because their customer
 ---
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
@@ -132,11 +132,19 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 | Command | Description |
 |---------|-------------|
-| `npm run dev` | Start dev server |
-| `npm run build` | Production build (OpenNext Cloudflare) |
-| `npm run lint` | ESLint |
-| `npm run test` | Jest |
-| `npm run start` | Start production server |
-| `npm run deploy` | Build + deploy to Cloudflare Workers |
-| `npm run preview` | Preview Cloudflare build locally |
-| `npm run cf-typegen` | Generate Cloudflare env types |
+| `pnpm run dev` | Start dev server |
+| `pnpm run build` | Production build (OpenNext Cloudflare) |
+| `pnpm run lint` | ESLint |
+| `pnpm run test` | Jest |
+| `pnpm run start` | Start production server |
+| `pnpm run deploy` | Build + deploy to Cloudflare Workers |
+| `pnpm run preview` | Preview Cloudflare build locally |
+| `pnpm run cf-typegen` | Generate Cloudflare env types |
+| `pnpm install --offline --frozen-lockfile` | Install from the pnpm store (no network) |
+
+### Testing
+
+Two separate suites:
+
+- **Jest** (`pnpm test`) — unit, component, and API-route tests. Guide: [`docs/tests.md`](docs/tests.md).
+- **Playwright** (`pnpm run test:e2e`) — end-to-end against the real app. Guide: [`docs/e2e.md`](docs/e2e.md).

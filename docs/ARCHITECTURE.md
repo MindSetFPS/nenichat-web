@@ -213,13 +213,13 @@ All under `app/(app)/api/`, require Supabase session.
 ## Testing
 
 - Jest with TypeScript (config: `jest.config.ts`)
-- Run: `npm test`, `npm test -- --testPathPattern={name}`, `npm test -- --watch`
+- Run: `pnpm test`, `pnpm test --testPathPatterns={name}`, `pnpm test --watch`
 - Database tests use transactions + rollback per test
 
 ## Deployment
 
 - **Frontend**: Docker container (`Dockerfile` → `docker-compose.yml`, port 3001)
-- **Build**: `npm run build` (OpenNext Cloudflare), `npm run deploy` (Cloudflare Workers)
+- **Build**: `pnpm run build` (OpenNext Cloudflare), `pnpm run deploy` (Cloudflare Workers)
 - **WhatsApp containers**: Dokploy-managed per business
 
 ## Common Debugging

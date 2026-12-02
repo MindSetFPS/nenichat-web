@@ -1,6 +1,6 @@
 # E2E Tests (Playwright)
 
-End-to-end tests drive the real app in a real browser: Next.js dev server, middleware, Supabase auth, server components. They live in `e2e/` and are run by Playwright, separate from the Jest unit/API suite.
+End-to-end tests drive the real app in a real browser: Next.js dev server, middleware, Supabase auth, server components. They live in `e2e/` and are run by Playwright, separate from the Jest unit/API suite. Jest tests are documented in [`tests.md`](./tests.md).
 
 A `setup` project signs in once per run and saves the session to `e2e/.auth/user.json`; specs that need a user opt in with `test.use({ storageState: AUTH_FILE })`, so only the login itself is slow. See [Reusing a signed-in session](#reusing-a-signed-in-session).
 
@@ -8,19 +8,17 @@ Current coverage:
 
 | Spec | Test | What it proves |
 |------|------|----------------|
+| `auth.setup.ts` | *sign in once and save the session* | Signs in through the real `/login` form once per run and writes `e2e/.auth/user.json`. Skipped with an explanatory message when `E2E_EMAIL`/`E2E_PASSWORD` are absent. Runs as the `setup` project before every other test. |
 | `smoke.spec.ts` | *anonymous visitor is redirected to login and can sign in* | Middleware redirects unauthenticated `/home` to `/login`, the form renders, a real account can sign in, and `/home` loads. |
 | `home.spec.ts` | *a logged-out visitor cannot see it* | `/home` redirects to `/login` and the dashboard never renders. |
 | `home.spec.ts` | *a user with orders sees the dashboard* | `/home` shows the greeting, `BusinessSummary` stats, and "Actividad en Vivo" for an account with a business and at least one order. |
-| `contacts.spec.ts` | *a logged-out visitor cannot see it* | `/contacts` redirects to `/login` and the table never renders. |
-| `contacts.spec.ts` | *a signed-in user sees the contacts table* | `/contacts` renders the heading, the table, its three columns, the filter, the column picker, and pagination. |
-| `contacts.spec.ts` | *the list is deduplicated and contacts without messages sort last* | Every row has a distinct contact id (the merge of messaged + all contacts doesn't duplicate), "Ultima interacción" descends newest-first, and the never-messaged contacts sit at the tail. |
-| `contacts.spec.ts` | *renders the same rows as the recorded snapshot* | Compares every rendered row (contact href + all cell text) against `e2e/fixtures/contacts-rows.json`, which was recorded from the code before the refactor. |
-| `contacts.spec.ts` | *the filter input narrows the table and restores it when cleared* | Typing a non-matching value into "Filtrar" shows the empty state; clearing it restores the rows. Skips if the account has no contacts. |
-| `contacts-const.spec.ts` | *let -> const leaves the rendered rows unchanged* | Replays a baseline recorded from `/contacts` before `let` became `const` and asserts every rendered row (href + cell text) is byte-identical, proving the declaration change did not alter behaviour. |
+| `contacts-const.spec.ts` | *let -> const leaves the rendered rows unchanged* | Replays a baseline recorded from `/contacts` before `let` became `const` and asserts every rendered row (href + cell text) is byte-identical, proving the declaration change did not alter behaviour. Skips without credentials, with an empty list, or when no baseline has been recorded. |
 | `chat.spec.ts` | *a logged-out visitor cannot see it* | `/chats/[id]` redirects to `/login` and the message input never renders. |
 | `chat.spec.ts` | *loads the chat and shows every order for the contact* | `/chats/[id]` renders the header and composer, and every order the orders API reports for that contact is rendered as an `/orders/<order_number>` link — same set, no duplicates. Skips when no contact has orders or the WhatsApp container is not connected. |
-| `audience-members.spec.ts` | *loads the audience and its members* | `/audiences/members/[id]` resolves the audience name, renders the action buttons, and lists one row per member. |
-| `audience-members.spec.ts` | *the edit dialog shows the audience data and saves the edited values* | "Editar audiencia" opens the dialog prefilled with name/description, the apostrophe copy renders intact, and saving `PUT`s the edited values and refetches. |
+| `audience-members.spec.ts` | *a logged-out visitor cannot see it* | `/audiences/members/[id]` redirects to `/login` and the save buttons never render. |
+| `audience-members.spec.ts` | *loads the audience and its members* | With the audience API mocked, `/audiences/members/[id]` resolves the audience name, renders the three action buttons, and lists one row per member. |
+| `audience-members.spec.ts` | *the edit dialog shows the audience data and saves the edited values* | "Editar audiencia" opens the dialog prefilled with name/description, the apostrophe copy renders intact, and saving `PUT`s the edited values, closes the dialog, and refetches the new name. |
+| `contact-detail.spec.ts` | *a logged-out visitor cannot see it* | `/contacts/[id]` redirects to `/login` and the summary tiles never render. |
 | `contact-detail.spec.ts` | *loads the contact and its orders* | `/contacts/[id]` renders the contact name, the four summary tiles (all-time "Pedidos" matches the orders API count), the detail cards, and "Ir al chat"; any rendered order link belongs to that contact. |
 | `contact-detail.spec.ts` | *an unknown contact renders the not-found page* | `/contacts/<unknown>` returns HTTP 404 and never renders the contact summary. |
 | `products.spec.ts` | *a logged-out visitor cannot see it* | `/products` redirects to `/login` and the heading never renders. |
@@ -32,10 +30,14 @@ Current coverage:
 | `orders.spec.ts` | *the edit page renders the order form prefilled* | `/orders/<n>/edit` renders the "Editar Orden #<n>" heading and the prefilled form (submit button, status and payment selects). Skips if the account has no orders. |
 | `orders.spec.ts` | *the new order page renders the create form* | `/orders/new` renders the "Crear Nueva Orden" heading, the contact picker, the status/payment selects, and the "Crear Orden" submit button. |
 
+> `e2e/fixtures/contacts-rows.json` is a leftover from the earlier
+> `contacts.spec.ts` and is no longer read by any spec. `contacts-const.spec.ts`
+> uses `e2e/fixtures/contacts-const-rows.json`.
+
 ## Setup (once)
 
 ```bash
-npm install                     # uses package-lock.json — do not use pnpm here
+pnpm install                    # uses pnpm-lock.yaml (offline-safe: --offline --frozen-lockfile)
 npx playwright install chromium # downloads the browser
 ```
 
@@ -82,19 +84,21 @@ Two things can make it skip rather than fail:
 
 An assertion written after a refactor only proves the behaviour still holds — it cannot prove it is *unchanged*, because nothing ran against the old code. To measure that, record a baseline from the pre-change code and replay it against the changed code.
 
-`contacts.spec.ts` does this for `/contacts`: it captures every rendered row (contact href plus all cell text) and compares it to `e2e/fixtures/contacts-rows.json`.
+`contacts-const.spec.ts` does this for `/contacts`: it captures every rendered row
+(contact href plus all cell text) and compares it to
+`e2e/fixtures/contacts-const-rows.json`.
 
 ```bash
 # 1. Record the baseline from the code BEFORE the change
 git stash -- "app/(app)/contacts/page.tsx"
-UPDATE_CONTACTS_SNAPSHOT=1 npx playwright test contacts.spec.ts -g "recorded snapshot"
+UPDATE_CONTACTS_ROWS=1 npx playwright test contacts-const
+git stash pop
 
 # 2. Replay it against the changed code
-git stash pop
-npx playwright test contacts.spec.ts -g "recorded snapshot"
+npx playwright test contacts-const
 ```
 
-Passing in step 2 means the rendered output is identical to the baseline, i.e. the change did not alter behaviour. Re-record (`UPDATE_CONTACTS_SNAPSHOT=1`) whenever the page's intended output changes, and commit the updated fixture.
+Passing in step 2 means the rendered output is identical to the baseline, i.e. the change did not alter behaviour. Re-record (`UPDATE_CONTACTS_ROWS=1`) whenever the page's intended output changes, and commit the updated fixture.
 
 Caveat: the fixture records **rendered output**, so it also fails when the underlying data changes (a new contact, a new message bumping someone up the list). When it fails, check `git diff e2e/fixtures/` intent against the data — a diff caused by data alone is not a regression.
 
@@ -155,12 +159,12 @@ A whole project per account (`--project=`) is the other option if an entire suit
 ## Running
 
 ```bash
-npm run test:e2e                # headless, list reporter
-npm run test:e2e:ui             # interactive UI mode
-npm run test:e2e -- --headed    # visible browser window
-npm run test:e2e -- --debug     # Playwright Inspector, step through actions
-npm run test:e2e -- --list      # show discovered tests without running
-npm run test:e2e -- smoke       # filter by file/test name
+pnpm run test:e2e               # headless, list reporter
+pnpm run test:e2e:ui            # interactive UI mode
+pnpm run test:e2e --headed      # visible browser window (pnpm: no -- separator)
+pnpm run test:e2e --debug       # Playwright Inspector, step through actions
+pnpm run test:e2e --list        # show discovered tests without running
+pnpm run test:e2e smoke         # filter by file/test name
 npx playwright test --project=setup   # only re-do the login
 ```
 
@@ -171,8 +175,8 @@ Without `E2E_EMAIL`/`E2E_PASSWORD` the setup and the session-dependent tests are
 ## Configuration (`playwright.config.ts`)
 
 - `testDir: './e2e'`, chromium only.
-- `baseURL: http://localhost:5102` — matches `npm run dev`.
-- `webServer` runs `npm run dev` and waits for `http://localhost:5102`. `reuseExistingServer: !CI` means a dev server you already have running is reused locally.
+- `baseURL: http://localhost:5102` — matches `pnpm run dev`.
+- `webServer` runs `pnpm run dev` and waits for `http://localhost:5102`. `reuseExistingServer: !CI` means a dev server you already have running is reused locally.
 - `timeout: 120_000` — whole-test budget. Next dev's first compile of a route can take tens of seconds.
 - `actionTimeout: 35_000` and `expect.timeout: 35_000` — per step. Keep these **below** `timeout`, otherwise an action can never reach its own limit.
 - `launchOptions.slowMo: 5_000` locally — pauses 5s before each action so you can watch; disabled in CI. It must live in `launchOptions` (a `LaunchOptions` field), not directly in `use`.
@@ -182,7 +186,7 @@ Without `E2E_EMAIL`/`E2E_PASSWORD` the setup and the session-dependent tests are
 
 ## Writing a test
 
-Add `e2e/<name>.spec.ts`. Playwright picks it up automatically; Jest does not (its `testMatch` is `**/*.test.ts`), so `.spec.ts` never collides with the unit suite.
+Add `e2e/<name>.spec.ts`. Playwright picks it up automatically; Jest does not (its `testMatch` is `**/*.test.{ts,tsx}`), so `.spec.ts` never collides with the unit suite.
 
 ```ts
 import { expect, test } from '@playwright/test';
@@ -226,13 +230,13 @@ If the curl hangs with no response, the server is stuck. Kill it and let Playwri
 
 ```bash
 lsof -ti:5102 | xargs -r kill
-npm run test:e2e
+pnpm run test:e2e
 ```
 
 **First run is slow** — Next dev compiles each route on first request. Later runs reuse `.next/`, and `webServer` waits for readiness before tests start.
 
-**Flaky in CI** — dev-mode compilation is not representative. If the suite grows, run the e2e job against `npm run build` + `npm run start` (port 5101) instead of `npm run dev`, and raise `webServer.timeout` / the test timeout accordingly.
+**Flaky in CI** — dev-mode compilation is not representative. If the suite grows, run the e2e job against `pnpm run build` + `pnpm run start` (port 5101) instead of `pnpm run dev`, and raise `webServer.timeout` / the test timeout accordingly.
 
 ## Manual checks
 
-Not everything needs a test. For UI work, `npm run dev` (port 5102) and click through the flow; `npx tsc --noEmit`, `npm run lint`, and `npx next build --webpack` catch the non-browser classes of breakage.
+Not everything needs a test. For UI work, `pnpm run dev` (port 5102) and click through the flow; `npx tsc --noEmit`, `pnpm run lint`, and `npx next build --webpack` catch the non-browser classes of breakage.

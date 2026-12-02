@@ -5,30 +5,35 @@ This file contains essential information for agentic coding agents working on th
 ## Development Commands
 
 ### Core Commands
-- `npm run dev` - Start development server on port 5102 with webpack
-- `npm run build` - Build for production with OpenNext Cloudflare integration
-- `npm run start` - Start production server on port 5101
-- `npm run lint` - Run ESLint checks
-- `npm run test` - Run Jest test suite
-- `npm run preview` - Preview Cloudflare build locally
+- `pnpm run dev` - Start development server on port 5102 with webpack
+- `pnpm run build` - Build for production with OpenNext Cloudflare integration
+- `pnpm run start` - Start production server on port 5101
+- `pnpm run lint` - Run ESLint checks
+- `pnpm run test` - Run Jest test suite
+- `pnpm run preview` - Preview Cloudflare build locally
+- `pnpm install --offline --frozen-lockfile` - Install from the pnpm store (no network)
 
 ### Cloudflare Commands
-- `npm run deploy` - Build and deploy to Cloudflare Workers
-- `npm run cf-typegen` - Generate Cloudflare environment types
+- `pnpm run deploy` - Build and deploy to Cloudflare Workers
+- `pnpm run cf-typegen` - Generate Cloudflare environment types
 
 ### Running Single Tests
+pnpm passes flags straight through — **no `--` separator** (npm needed one). Jest 30 renamed `--testPathPattern` to plural `--testPathPatterns`.
 ```bash
-# Run specific test file (use -- to pass arguments to Jest)
-npm test -- --testPathPattern=ProductRepository
+# Run specific test file
+pnpm test --testPathPatterns=ProductRepository
 
 # Run tests in watch mode
-npm test -- --watch
+pnpm test --watch
 
 # Run tests with coverage
-npm test -- --coverage
+pnpm test --coverage
 
 # Run specific test name
-npm test -- --testNamePattern="should return all products"
+pnpm test --testNamePattern="should return all products"
+
+# Or just pass the file path directly
+pnpm test components/chat/recent-chats.test.tsx
 ```
 
 ## Project Structure
@@ -233,7 +238,7 @@ export function Button({ className, variant, size, ...props }) {
 ```
 
 ### Testing Patterns
-`npm test` runs Jest (`ts-jest`, `node` environment by default). Tests live beside their source as `*.test.ts(x)` under `app/` and `components/`; `.test.tsx` files opt into jsdom with a `@jest-environment jsdom` docblock, and `jest.setup.ts` loads `.env.test`. Keep tests small and focused (see Common Mistakes #9):
+`pnpm test` runs Jest (`ts-jest`, `node` environment by default). Tests live beside their source as `*.test.ts(x)` under `app/` and `components/`; `.test.tsx` files opt into jsdom with a `@jest-environment jsdom` docblock, and `jest.setup.ts` loads `.env.test`. Keep tests small and focused (see Common Mistakes #9):
 
 - One test that mocks the boundary and asserts the payload beats an exhaustive suite
 - Write descriptive descriptions using `describe` and `it`
@@ -271,7 +276,7 @@ describe('getErrorMessage', () => {
 
 These are the failures that actually happen in this repo. Each one has burned a session already.
 
-### 1. `npm run lint` lints everything ESLint can see — build output included
+### 1. `pnpm run lint` lints everything ESLint can see — build output included
 `"lint": "eslint"` with no path lints the whole tree, and ESLint does **not** read `.gitignore`. Any build/cache directory that isn't listed in `eslint.config.mjs` → `globalIgnores` gets linted. The current config ignores these:
 
 ```js
@@ -281,24 +286,30 @@ globalIgnores([
 ])
 ```
 
-**Known gap:** `coverage/**` is *not* ignored, so `coverage/lcov-report/*.js` is linted today (it produces a stray "Unused eslint-disable directive" warning). Add it when touching the lint config. If lint suddenly reports tens of thousands of problems, a build directory is missing from `globalIgnores` — fix the config, not the code. Current baseline: warnings only, 0 errors.
+**Known gap:** `coverage/**` is *not* ignored, so `coverage/lcov-report/*.js` is linted today (it produces a stray "Unused eslint-disable directive" warning). Add it when touching the lint config. If lint suddenly reports tens of thousands of problems, a build directory is missing from `globalIgnores` — fix the config, not the code. **Current baseline: 81 problems (13 errors, 68 warnings)** — the errors are real React Compiler violations (`set-state-in-effect`, `refs`, `static-components`) in app code, not install noise.
 
-### 2. There are two lockfiles; `package-lock.json` is the one that matters
-`package-lock.json` is tracked and `Dockerfile` falls through to `npm ci` (no `yarn.lock` exists). `pnpm-lock.yaml` also exists but is **untracked**, while `pnpm-workspace.yaml` **is tracked** (added in `24960a7`). Adding deps with the wrong manager leaves `npm ci` failing with `Missing:`/`Invalid:` errors. Use **npm**, and after changing `package.json` run `npm install` so the lock root stays in sync:
+### 2. Use pnpm; both lockfiles are tracked but only one is maintained
+**The package manager is pnpm** (`pnpm@12.10.1`, the version that produced `pnpm-lock.yaml`). The `pnpm` store lives at `~/.local/share/pnpm/store/v11` and packages are hardlinked into `node_modules`, so a fresh worktree costs ~0 extra disk and an offline install takes ~2s:
 
 ```bash
-npm ci --dry-run   # must exit 0 before you claim the install is fixed
-npm ls --depth=0    # must exit 0
+pnpm install --offline --frozen-lockfile   # must pass; proves the store has every package
+pnpm ls --depth=0
 ```
+
+After changing `package.json`, run plain `pnpm install` and **commit `pnpm-lock.yaml`** — it is tracked precisely so worktrees resolve identical versions. A new dependency can only be added online once (its registry metadata is not in the store yet); after that `--offline` works.
+
+`package-lock.json` is still tracked and `Dockerfile:26` tests it **before** `pnpm-lock.yaml`, so the image is built with `npm ci` and a flat npm tree. That is why the Dockerfile path can differ from local: the npm install applies none of the `overrides` in `pnpm-workspace.yaml`. Keep both lockfiles in sync until the Dockerfile is switched to pnpm.
+
+`node_modules/.package-lock.json` is a leftover hidden npm lockfile; if `node_modules` looks like a mix of real directories and `.pnpm` symlinks, `rm -rf node_modules && pnpm install` to rebuild a clean tree.
 
 ### 3. `tsc --noEmit` is the ground truth for types, not the lint output
 ESLint can pass while TypeScript fails. Both must be clean before finishing:
 
 ```bash
-npx tsc --noEmit && npm run lint && npx next build --webpack
+npx tsc --noEmit && pnpm run lint && npx next build --webpack
 ```
 
-Note `NODE_ENV=production` in a shell causes `npm ci` to skip devDependencies — that is why lint appeared healthy in one terminal and broken in another.
+Note `NODE_ENV=production` in a shell causes an install to skip devDependencies — that is why lint appeared healthy in one terminal and broken in another.
 
 ### 4. `catch (error: any)` is banned — use `getErrorMessage()`
 Roughly 40 catch blocks once used `error: any` and then `error.message`; all have since been converted, and the pattern stays banned. Use a bare `catch (error)` plus the helper:
@@ -342,16 +353,29 @@ The "You Might Not Need an Effect" section above is the same discipline spelled 
 `data/` holds local SQLite files (`chatstorage.db`, `whatsapp.db`) and is gitignored — keep it in the ESLint ignores. `.env` is gitignored and must **not** be read to answer configuration questions — trace the code path (where a value is constructed/consumed) instead. Only `.env.example` documents the variable names.
 
 ### 8. Cloudflare/Next build conventions
-- `next.config.ts` uses `output: "standalone"` with OpenNext; `npm run build` is `next build --webpack && opennextjs-cloudflare build --skipNextBuild`.
+- `next.config.ts` uses `output: "standalone"` with OpenNext; `pnpm run build` is `next build --webpack && opennextjs-cloudflare build --skipNextBuild`.
 - `next build --webpack` alone is the fast check that your code compiles; run it before saying a refactor is done.
 - Tailwind v4 is PostCSS-only (`postcss.config.mjs` → `@tailwindcss/postcss`). There is no `tailwind.config.*`; theme lives in `styles/globals.css` as CSS variables.
 - `middleware.ts` is deprecated in Next 16 (rename to `proxy.ts`), so build output may warn about it. Do not "fix" it mid-task unless asked.
 
 ### 9. Tests exist, but they are thin
-`jest.config.ts` is valid and a few focused tests exist under `app/**/route.test.ts` and `components/*.test.tsx`; `npm test` passes today. These cover narrow slices (route payloads, one dialog's diff logic) — do not report the small suite as a regression, and do not scaffold a broad test suite unless asked. If a task needs a test, write one focused test that mocks the boundary and asserts the payload.
+`jest.config.ts` is valid and a few focused tests exist under `app/**/route.test.ts` and `components/*.test.tsx`; `pnpm test` passes today. These cover narrow slices (route payloads, one dialog's diff logic) — do not report the small suite as a regression, and do not scaffold a broad test suite unless asked. If a task needs a test, write one focused test that mocks the boundary and asserts the payload.
 
 ### 10. `BUGS.md` is a real tracker — document, do not silently fix
 Newly discovered defects go into `BUGS.md` in the existing table shape (ID, P1–P3, status, symptom, repro steps, expected, actual, cause, offending file). Only fix what the task asks for; unrelated bugs found along the way get logged. Several rows are already fixed or stale — check the file before re-reporting.
+
+### 11. Worktrees: `.worktreeinclude` is load-bearing
+A new worktree gets only **tracked** files. `pnpm-lock.yaml` is tracked so versions match; `.worktreeinclude` (consumed by Command Code, not git) copies the gitignored files a worktree needs:
+
+```gitignore
+.env
+.env.test
+next-env.d.ts
+```
+
+`.env` is required, not optional: routes importing `@nenichat/domain` read `process.env` at module scope, so a worktree without it fails the build with `Failed to collect page data for /api/infra/containers`. `.env` is **copied**, not linked — rotating a secret in one worktree does not propagate.
+
+Costs ~0 extra disk when three conditions hold: the store and the worktree are on the **same filesystem** (hardlinks cannot cross devices — `~/.commandcode/worktrees` and the store are both on `/home`, but `/tmp` is tmpfs and forces full copies), the lockfile is present, and `--frozen-lockfile` is used. Verified: two worktrees totalled 1.2G, and `pnpm install --offline --frozen-lockfile` took 1.7s.
 
 ## Key Dependencies & Patterns
 
