@@ -288,8 +288,8 @@ globalIgnores([
 
 **Known gap:** `coverage/**` is *not* ignored, so `coverage/lcov-report/*.js` is linted today (it produces a stray "Unused eslint-disable directive" warning). Add it when touching the lint config. If lint suddenly reports tens of thousands of problems, a build directory is missing from `globalIgnores` — fix the config, not the code. **Current baseline: 81 problems (13 errors, 68 warnings)** — the errors are real React Compiler violations (`set-state-in-effect`, `refs`, `static-components`) in app code, not install noise.
 
-### 2. Use pnpm; both lockfiles are tracked but only one is maintained
-**The package manager is pnpm** (`pnpm@12.10.1`, the version that produced `pnpm-lock.yaml`). The `pnpm` store lives at `~/.local/share/pnpm/store/v11` and packages are hardlinked into `node_modules`, so a fresh worktree costs ~0 extra disk and an offline install takes ~2s:
+### 2. Use pnpm; `pnpm-lock.yaml` is the only lockfile
+**The package manager is pnpm** (`pnpm@12.10.1`, pinned via `packageManager` in `package.json`). The `pnpm` store lives at `~/.local/share/pnpm/store/v11` and packages are hardlinked into `node_modules`, so a fresh worktree costs ~0 extra disk and an offline install takes ~2s:
 
 ```bash
 pnpm install --offline --frozen-lockfile   # must pass; proves the store has every package
@@ -298,7 +298,7 @@ pnpm ls --depth=0
 
 After changing `package.json`, run plain `pnpm install` and **commit `pnpm-lock.yaml`** — it is tracked precisely so worktrees resolve identical versions. A new dependency can only be added online once (its registry metadata is not in the store yet); after that `--offline` works.
 
-`package-lock.json` is still tracked and `Dockerfile:26` tests it **before** `pnpm-lock.yaml`, so the image is built with `npm ci` and a flat npm tree. That is why the Dockerfile path can differ from local: the npm install applies none of the `overrides` in `pnpm-workspace.yaml`. Keep both lockfiles in sync until the Dockerfile is switched to pnpm.
+`package-lock.json` has been removed. `Dockerfile` installs with `pnpm i --frozen-lockfile` and copies `pnpm-workspace.yaml`, so the image gets the same `overrides` as local — do not reintroduce an npm path.
 
 `node_modules/.package-lock.json` is a leftover hidden npm lockfile; if `node_modules` looks like a mix of real directories and `.pnpm` symlinks, `rm -rf node_modules && pnpm install` to rebuild a clean tree.
 
