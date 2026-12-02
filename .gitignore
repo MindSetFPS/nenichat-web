@@ -13,6 +13,7 @@
 # testing
 /coverage
 /test-results/
+/e2e/.auth/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
@@ -54,3 +55,16 @@ data
 /home/daniel/Documents/projects/Nenichat/nenichat-web/Nenichat/Messages/infra/persistance/MessageRepository.ts
 /home/daniel/Documents/projects/Nenichat/nenichat-web/Nenichat/Messages/infra/persistance/SupabaseMessageRepository.ts
 Nenichat/Orders/infra/persistance/OrderRepository.ts
+
+.commandcode/
+.codegraph/.gitignore
+.vscode/mcp.json
+.codegraph/.gitignore
+.mcp.json
+.codegraph/.gitignore
+
+
+
+
+
+
