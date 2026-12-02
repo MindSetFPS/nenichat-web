@@ -11,12 +11,16 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { CreateBusinessSection } from "@/components/forms/create-business-section";
 import { requireAuth } from "@/lib/auth";
 import { WelcomePage } from "@/components/home/welcome-page";
+import { DormantDashboard } from "@/components/home/dormant-dashboard";
 import { ActionRequiredCard } from "@/components/home/action-required-card";
 import { OutstandingPaymentsCard } from "@/components/home/outstanding-payments-card";
 import { SupabaseContactRepository } from "@nenichat/domain/Contacts/infra/persistance/SupabaseContactRepository";
 import type { IOrder } from "@nenichat/domain/Orders/domain/IOrder";
 import type { IChat } from "@nenichat/domain/Chats/domain/IChat";
 import Greeting from "@/components/home/greeting";
+import { differenceInDays } from "date-fns";
+import { getContactName } from "@nenichat/domain/Contacts/app/get-contact-name";
+import { computeDormantMetrics } from "@/lib/dormant-metrics";
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -46,12 +50,68 @@ export default async function Page() {
 
   const orderRepository = new SupabaseOrderRepository(supabase);
   const containerRepository = new SupabaseContainerRepository(supabase);
+  const contactRepository = new SupabaseContactRepository(supabase);
   const containerData = await containerRepository.getContainerByBusinessId(business.id);
 
   const hasAnyOrder = await orderRepository.hasAnyOrders(business.id);
   if (!hasAnyOrder) {
     return (
       <WelcomePage isWhatsAppConnected={containerData?.status === "connected"} />
+    );
+  }
+
+  const ordersLast30Days = await orderRepository.getOrderTotalPerDay(business.id, 30);
+  if (ordersLast30Days.length === 0) {
+    const [allOrders, ordersCountByDayOfWeek, contactCount] = await Promise.all([
+      orderRepository.getAll(business.id, "all"),
+      orderRepository.getOrdersCountByDayOfWeek(business.id),
+      contactRepository.count(business.id),
+    ]);
+
+    const metrics = computeDormantMetrics(allOrders, ordersCountByDayOfWeek);
+    const lastOrder = allOrders[0] ?? null;
+    const daysSinceLastOrder = lastOrder
+      ? differenceInDays(new Date(), new Date(lastOrder.created_at))
+      : 0;
+
+    const contactIds = Array.from(
+      new Set(
+        [metrics.topCustomerId].filter((id): id is number => id != null)
+      )
+    );
+    const contactResults = await Promise.all(
+      contactIds.map((id) => contactRepository.findById(business.id, id))
+    );
+    const contactsById = new Map(
+      contactResults
+        .filter((contact): contact is NonNullable<typeof contact> => contact !== null)
+        .map((contact) => [contact.id, contact] as const)
+    );
+
+    return (
+      <DormantDashboard
+        businessName={business.name}
+        contactCount={contactCount}
+        whatsappConnected={containerData?.status === "connected"}
+        daysSinceLastOrder={daysSinceLastOrder}
+        lastOrder={
+          lastOrder
+            ? {
+                totalAmount: Number(lastOrder.total_amount),
+              }
+            : null
+        }
+        lifetimeRevenue={metrics.lifetimeRevenue}
+        lifetimeOrders={metrics.lifetimeOrders}
+        topCustomerName={
+          metrics.topCustomerId != null
+            ? getContactName(contactsById.get(metrics.topCustomerId) ?? null)
+            : null
+        }
+        topCustomerSpend={metrics.topCustomerSpend}
+        bestDayIndex={metrics.bestDay?.dayIndex ?? null}
+        bestDayCount={metrics.bestDay?.count ?? 0}
+      />
     );
   }
 
@@ -76,8 +136,6 @@ export default async function Page() {
   const outstandingOrders = plainOrders.filter(
     (order) => order.payment_status === 'unpaid' || order.payment_status === 'partial'
   );
-
-  const contactRepository = new SupabaseContactRepository(supabase);
 
   const outstandingPayments = await Promise.all(
     outstandingOrders.map(async (order) => {
