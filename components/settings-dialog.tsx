@@ -1,6 +1,7 @@
 "use client"
 
-import * as React from "react"
+import { useEffect, useState } from "react"
+
 import {
     MessageCircle,
     Paintbrush,
@@ -81,23 +82,25 @@ const sections = [
 ]
 
 export function SettingsDialog() {
-    const [open, setOpen] = React.useState(false)
-    const [activeSection, setActiveSection] = React.useState<string | null>(sections[0].id)
+    const [open, setOpen] = useState(false)
+    const [activeSection, setActiveSection] = useState<string | null>(sections[0].id)
     const searchParams = useSearchParams()
     const router = useRouter()
 
-    React.useEffect(() => {
+    useEffect(() => {
         const settings = searchParams.get('settings')
         const section = searchParams.get('section')
 
-        if (settings === 'true') {
-            setOpen(true)
-            if (section && sections.some(s => s.id === section)) {
-                setActiveSection(section)
+        void Promise.resolve().then(() => {
+            if (settings === 'true') {
+                setOpen(true)
+                if (section && sections.some(s => s.id === section)) {
+                    setActiveSection(section)
+                }
+            } else {
+                setOpen(false)
             }
-        } else {
-            setOpen(false)
-        }
+        })
     }, [searchParams])
 
     const ActiveComponent = sections.find(s => s.id === activeSection)?.component
