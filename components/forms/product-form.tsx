@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Input } from '../ui/input';
@@ -42,32 +42,14 @@ export function ProductForm({ product, businessId, onSuccess, onCancel }: Produc
   const productRepository = new SupabaseProductRepository(supabase);
   const { addProduct, updateProduct, deleteProduct } = useProductStore();
 
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
-  const [stock, setStock] = useState('');
-  const [isActive, setIsActive] = useState<boolean>(true);
-  const [whatsappProductId, setWhatsappProductId] = useState('');
+  const [name, setName] = useState(product?.name ?? '');
+  const [description, setDescription] = useState(product?.description || '');
+  const [price, setPrice] = useState(product?.price.toString() ?? '');
+  const [stock, setStock] = useState(product?.stock.toString() ?? '');
+  const [isActive, setIsActive] = useState<boolean>(product?.is_active ?? true);
+  const [whatsappProductId, setWhatsappProductId] = useState(product?.whatsapp_product_id || '');
   const [loading, setLoading] = useState<boolean>(false);
   const [showDeleteProductDialog, setShowDeleteProductDialog] = useState(false);
-
-  useEffect(() => {
-    if (isEditMode && product) {
-      setName(product.name);
-      setDescription(product.description || '');
-      setPrice(product.price.toString());
-      setStock(product.stock.toString());
-      setIsActive(product.is_active);
-      setWhatsappProductId(product.whatsapp_product_id || '');
-    } else {
-      setName('');
-      setDescription('');
-      setPrice('');
-      setStock('');
-      setIsActive(true);
-      setWhatsappProductId('');
-    }
-  }, [product, isEditMode]);
 
   const handleProductDelete = async () => {
     if (!product) return;
