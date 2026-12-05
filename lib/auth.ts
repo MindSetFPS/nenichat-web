@@ -1,6 +1,13 @@
 import { createServerSupabaseClient } from './supabase/server';
 import { redirect } from 'next/navigation';
 
+/*
+ * TODO: dedupe the auth + business lookups per request with React's `cache()`.
+ * The layout and the page each call requireAuth()/getBusinessFromUser(), so a
+ * single request resolves the session twice and the tenant twice. See
+ * docs/ROADMAP.md → "Request-Scoped Caching for Auth and Business Lookups".
+ */
+
 /**
  * Gets the current authenticated user from the server
  * Returns null if not authenticated

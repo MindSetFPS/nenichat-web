@@ -11,7 +11,9 @@ Current coverage:
 | `auth.setup.ts` | *sign in once and save the session* | Signs in through the real `/login` form once per run and writes `e2e/.auth/user.json`. Skipped with an explanatory message when `E2E_EMAIL`/`E2E_PASSWORD` are absent. Runs as the `setup` project before every other test. |
 | `smoke.spec.ts` | *anonymous visitor is redirected to login and can sign in* | Middleware redirects unauthenticated `/home` to `/login`, the form renders, a real account can sign in, and `/home` loads. |
 | `home.spec.ts` | *a logged-out visitor cannot see it* | `/home` redirects to `/login` and the dashboard never renders. |
-| `home.spec.ts` | *a user with orders sees the dashboard* | `/home` shows the greeting, `BusinessSummary` stats, and "Actividad en Vivo" for an account with a business and at least one order. |
+| `home.spec.ts` | *renders exactly one of the three dashboards* | Signed in, `/home` resolves to exactly one of the welcome, dormant or active dashboards — never two. |
+| `home.spec.ts` | *the dormant dashboard reports the inactivity and offers next actions* | When the account has no sales in the last 30 days, `/home` shows the "Es momento de reactivar" heading, the last-order line, "Reactiva tus ventas", "Tus numeros", and links "Registrar venta" → `/orders/new` and "Ver historial" → `/orders`. Skips when the account has recent orders. |
+| `home.spec.ts` | *the active dashboard shows the summary and live sections* | When the account has recent sales, `/home` shows "Ingresos Totales", "Pedidos Totales", "Pedidos Activos" and "Actividad en Vivo". Skips when the account is dormant. |
 | `contacts-const.spec.ts` | *let -> const leaves the rendered rows unchanged* | Replays a baseline recorded from `/contacts` before `let` became `const` and asserts every rendered row (href + cell text) is byte-identical, proving the declaration change did not alter behaviour. Skips without credentials, with an empty list, or when no baseline has been recorded. |
 | `chat.spec.ts` | *a logged-out visitor cannot see it* | `/chats/[id]` redirects to `/login` and the message input never renders. |
 | `chat.spec.ts` | *loads the chat and shows every order for the contact* | `/chats/[id]` renders the header and composer, and every order the orders API reports for that contact is rendered as an `/orders/<order_number>` link — same set, no duplicates. Skips when no contact has orders or the WhatsApp container is not connected. |
@@ -60,16 +62,19 @@ The saved session lands in `e2e/.auth/`, which is gitignored. Delete that folder
 
 ### `/home` fixtures
 
-`app/(app)/home/page.tsx` renders one of four branches, so the accounts determine what a test sees:
+`app/(app)/home/page.tsx` delegates to `getHomeDashboard()` (`lib/home-dashboard.ts`), which resolves one of three dashboard states for a business:
 
 | Account state | Rendered |
 |---------------|----------|
 | No session | Redirect to `/login` |
 | Session, no `business` row | `CreateBusinessSection` — "Tu nuevo negocio" + `Business Name` form |
 | Session + business, zero orders | `WelcomePage` — "¡Gracias por probar Nenichat!" |
-| Session + business + orders | `Greeting`, `BusinessSummary` ("Ingresos Totales", "Pedidos Totales", "Pedidos Activos"), "Actividad en Vivo" |
+| Session + business, nothing sold in 30 days | `DormantDashboard` — "Es momento de reactivar <business>" |
+| Session + business + recent orders | `Greeting`, `BusinessSummary`, "Actividad en Vivo" |
 
-The suite covers the first, second, and fourth branches. The third is a separate fixture (a business with no orders); add `E2E_EMPTY_EMAIL`/`E2E_EMPTY_PASSWORD` and assert the "¡Gracias por probar Nenichat!" heading if you want it.
+The branch logic is a pure function over injected repository interfaces, so it is covered by unit tests in `lib/home-dashboard.test.ts` with in-memory fakes — no Supabase, no browser. The e2e spec therefore does not try to mock data (it cannot: the page is a server component, so `page.route` never sees its queries). It asserts that the real account resolves to exactly one dashboard, and asserts the details of whichever branch that account renders, skipping the other with an explanatory message.
+
+To exercise a specific branch end-to-end, point `E2E_EMAIL`/`E2E_PASSWORD` at an account in that state — or rely on the unit tests, which cover all branches deterministically.
 
 ### `/chats/[id]` fixture
 
