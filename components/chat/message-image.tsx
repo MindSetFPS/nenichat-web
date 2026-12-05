@@ -19,13 +19,14 @@ export default function MessageImage({ messageId, chatJid, alt, onLoaded, onClic
     const [failed, setFailed] = useState(false)
     const [loading, setLoading] = useState(() => !mediaCache.has(messageId))
     const onLoadedRef = useRef(onLoaded)
-    onLoadedRef.current = onLoaded
+
+    useEffect(() => {
+        onLoadedRef.current = onLoaded
+    }, [onLoaded])
 
     useEffect(() => {
         const cached = mediaCache.get(messageId)
         if (cached) {
-            setSrc(cached)
-            setLoading(false)
             onLoadedRef.current?.(cached)
             return
         }
