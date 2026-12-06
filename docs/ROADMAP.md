@@ -1,12 +1,156 @@
 # Roadmap
 
-Planned features and technical improvements.
+Two horizons: shipping the Mexico validation beta **now**, and technical work **later**.
+
+The authoritative bug list is [`BUGS.md`](../BUGS.md); the open `CR-*` items are the security review at the bottom of that file.
+
+---
+
+# Part 1 — Now: Validation Beta (Mexico)
+
+We're a small team. Goal: put Nenichat in the hands of a few friends/customers in Mexico, free, and learn whether the WhatsApp → order loop is actually useful. We onboard testers by hand; signup is not closed yet (bug 33).
+
+**The loop that matters:**
+invite → login → connect WhatsApp → chat → add product → make order → find it later.
+
+If it's not on that loop, it waits.
+
+_Last verified against the repo: 2026-12-06._
+
+## Before the first tester
+
+- [x] Production build passes
+- [x] `pnpm run lint` exits 0 — 0 errors, 63 warnings (last run 2026-12-06)
+- [x] Jest suite runs (`pnpm test`, 27 files) and Playwright specs exist (8) — see [`testing.md`](./testing.md)
+- [x] `/api/profile` reads/creates the real profile row instead of returning the fake "Daniel" object (the separate `/profile` page does not exist yet)
+- [ ] WhatsApp connect works on prod: create → scan QR → connected → send a message
+- [ ] Order flow works end to end: create, see it later, `payment_status` doesn't flip on save (bug 5)
+- [ ] Contact names show correctly in chats and orders (bugs 3, 4)
+- [ ] Container/WhatsApp routes take `business_id` from the session, not the client (CR-1)
+- [ ] `/api/messages` requires auth and only returns your business's messages (CR-3)
+- [ ] Spanish (MX) copy, MXN amounts, Mexico timezone (bug 34)
+- [ ] Simple privacy note + consent checkbox at signup
+- [ ] Basic error logging (Sentry free tier or plain logs — enough to debug; bug 28)
+- [ ] Deploy works from a clean checkout
+
+## Later (not now)
+
+Billing, dashboards/charts, BI, campaigns, audiences, templates, expenses, profitability, product images, delivery, shipments, public signup, teams, scaling, **invite allowlist (bug 33)** — `/signup` stays open for now; testers are onboarded by us directly.
+
+These screens are still reachable today — `/expenses`, `/profitability`, `/templates`, `/campaigns`, `/audiences`, `/bi`, `/delivery`, `/shipments`, and `/checkout` all have pages and sidebar links, the `/plans` directory is empty but linked (bug 29), and `/api/suggestions/*` is still enabled. Cut hygiene is not done: hide the deferred sidebar items and disable `/api/suggestions/*` before testers land on half-built screens.
+
+## How we'll learn
+
+- Onboard each tester ourselves: one call to connect WhatsApp, add 2–3 products, make one order.
+- Put them in a WhatsApp group for feedback.
+- Track by hand: who connected, who made an order, who came back, what they got stuck on.
+- After the first order, ask one question: *"¿Qué fue lo más difícil?"*
+
+No dashboards, event pipelines, or formal runbooks needed at this size.
+
+## Rules of thumb
+
+- If it's not on the loop, defer it.
+- Friends aren't a security boundary — one business must never see another's data.
+- Ship small; fix what actually blocks a tester.
+
+## Deploy
+
+```bash
+rm -rf node_modules && pnpm install --frozen-lockfile
+pnpm run build
+pnpm run deploy
+```
+
+## Verify before each tester wave
+
+```bash
+pnpm run lint          # exits 0 — 0 errors, 63 warnings (2026-12-06)
+npx tsc --noEmit       # ESLint can pass while types fail
+npx next build --webpack
+pnpm test              # Jest — see docs/testing.md
+pnpm run test:e2e      # Playwright — needs .env.test with E2E_EMAIL/E2E_PASSWORD
+```
+
+---
+
+# Part 2 — Later: Technical Roadmap
+
+## Request-Scoped Caching for Auth and Business Lookups
+
+**Status:** Not started
+**Priority:** P3 (performance, no user-visible bug yet)
+**Files:** `lib/auth.ts`, `lib/user-auth.ts`, `lib/supabase/server.ts`, `app/(app)/layout.tsx`, `app/(app)/home/page.tsx`
+
+### Problem
+
+A single `/home` request resolves the session and the tenant more than once:
+
+- `middleware.ts` calls `supabase.auth.getUser()` to gate the route.
+- `app/(app)/layout.tsx:18` calls `requireAuth()` → another `getUser()`.
+- `app/(app)/layout.tsx:24` calls `getBusinessFromUser(supabase)` → a third
+  `getUser()` plus a `business` query.
+- `app/(app)/home/page.tsx` calls `requireAuth()` and `getBusinessFromUser()`
+  again → two more `getUser()` calls and a second `business` query.
+
+So the layout and the page independently fetch the same tenant, and every
+consumer of `requireAuth()` pays for its own auth round-trip.
+
+### Goal
+
+One `auth.getUser()` and one `business` query per request, shared by every
+server component and helper in that render pass.
+
+### Approach
+
+Wrap the three functions in React's `cache()`:
+
+```ts
+// lib/auth.ts
+export const getUser = cache(async () => { /* ... */ });
+```
+
+```ts
+// lib/supabase/server.ts
+export const createServerSupabaseClient = cache(async () => { /* ... */ });
+```
+
+```ts
+// lib/user-auth.ts
+export const getBusinessFromUser = cache(async (supabase: SupabaseClient) => { /* ... */ });
+```
+
+Caching the **client** matters: `cache()` keys on argument identity, so
+`getBusinessFromUser` only dedupes if every caller receives the same
+`SupabaseClient` instance. Caching the factory is what makes that true.
+
+### Things to verify before shipping
+
+- `cache()` is per-request in React Server Components, not global — confirm the
+  behaviour matches expectations for the Next 16 / React 19 versions in use.
+- `cache()` only works in a React render pass. `middleware.ts` runs outside it
+  (and on the edge runtime), so the middleware's `getUser()` stays uncached
+  unless the middleware itself is restructured. Do not expect the middleware
+  round-trip to disappear from this change alone.
+- Any helper called from a route handler still gets its own cache scope per
+  request, which is correct — but confirm no code relies on a *fresh* client
+  per call (e.g. cookie mutation after `setAll`).
+- Add a test asserting `getBusinessFromUser` is invoked from both layout and
+  page while the underlying Supabase `from('business')` builder runs once. A
+  spy on the client is enough; no network.
+
+### Out of Scope
+
+- Removing the middleware auth call (separate restructure; the redirect logic
+  needs the user before the render pass).
+- A cross-request cache layer (Redis/`unstable_cache`). This is strictly
+  intra-request deduplication, which cannot serve stale data.
 
 ---
 
 ## WhatsApp Container Image Updates
 
-**Status:** Partially complete (version bumped to v9.8.0, batch update system still planned)  
+**Status:** Partially complete (version bumped to v9.8.0, batch update system still planned)
 **Priority:** P2 (post-launch)
 
 ### Problem
@@ -177,7 +321,7 @@ Body: { target_version?: string }   // optional, defaults to env var
 
 ## Version Bump: v9.0.1 → v9.2.1
 
-**Date:** 2026-08-31  
+**Date:** 2026-08-31
 **File:** `Nenichat/Containers/Infrastructure/Dokploy/templates.ts`
 
 ### Changes Made
