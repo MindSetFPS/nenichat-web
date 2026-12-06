@@ -140,11 +140,6 @@ export function AppSidebar() {
                     id: 'contacts-list',
                     href: '/contacts',
                     label: 'Ver todos'
-                },
-                {
-                    id: 'merge-contacts',
-                    href: '/contacts/merge',
-                    label: 'Unir contactos'
                 }
             ]
         }
