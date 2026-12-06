@@ -193,7 +193,7 @@ All under `app/(app)/api/`, require Supabase session.
 |-------------|---------|
 | `chats/` | Fetch chats (with 5-min server cache) |
 | `messages/` | List/send messages |
-| `contacts/` | CRUD, search, merge, sync contacts |
+| `contacts/` | CRUD, search, sync contacts |
 | `products/` | Product CRUD |
 | `orders/` | Order CRUD with items |
 | `infra/containers/` | Create/deploy WhatsApp containers |
