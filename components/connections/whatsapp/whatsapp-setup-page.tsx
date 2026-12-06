@@ -79,11 +79,10 @@ export default function WhatsAppSetupPage({ businessId, initialStep = 1, initial
     }, [step, businessId])
 
     // Check for QR code expiration every second
+    const qrExpired = qrCodeUpdatedAt ? isQrExpired : false
+
     useEffect(() => {
-        if (!qrCodeUpdatedAt) {
-            setIsQrExpired(false)
-            return
-        }
+        if (!qrCodeUpdatedAt) return
 
         const checkExpiration = () => {
             // Ensure the timestamp is treated as UTC by appending 'Z' if not present
@@ -222,17 +221,17 @@ export default function WhatsAppSetupPage({ businessId, initialStep = 1, initial
                             >
                                 <QrCodeSetupInstructions />
                                 <div className="w-64 h-64 flex items-center justify-center relative overflow-hidden group">
-                                    {qrCode && !isQrExpired ? (
+                                    {qrCode && !qrExpired ? (
                                         // eslint-disable-next-line @next/next/no-img-element
                                         <img
                                             src={qrCode}
                                             alt="WhatsApp QR Code"
-                                            className={`h-full aspect-square w-full object-contain transition-opacity duration-300 ${isQrExpired ? 'opacity-20 blur-sm' : 'opacity-100'}`}
+                                            className={`h-full aspect-square w-full object-contain transition-opacity duration-300 ${qrExpired ? 'opacity-20 blur-sm' : 'opacity-100'}`}
                                         />
                                     ) : (<></>)}
 
                                     {/* Reload button - only show when expired */}
-                                    {isQrExpired && (
+                                    {qrExpired && (
                                         <div className="flex flex-col gap-2">
                                             {/* TODO: Check if user could succesfully log in */}
                                             <CheckWappAuthButton businessId={businessId} />
