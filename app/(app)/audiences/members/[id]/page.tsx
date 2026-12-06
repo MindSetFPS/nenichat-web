@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -28,12 +28,23 @@ import { getAudienceUnselectedContacts } from "@nenichat/domain/Audiences/app/ge
 import updateAudienceDetailsFromApi from "@nenichat/domain/Audiences/app/update-audience-details-from-api";
 import { PageHeader } from "@/components/ui/page-header";
 
+// takes a list of contacts and returns an object with the contact ids as keys and true as values
+function createInitialRowSelection(contactList: IContact[]) {
+  return contactList.reduce((acc, member) => {
+    if (member.id) {
+      acc[String(member.id)] = true;
+    }
+    return acc;
+  }, {} as { [key: string]: boolean });
+}
+
 export default function AudienceMembersPage() {
   const params = useParams();
   const audienceId = params.id as string;
   const router = useRouter();
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedAudienceId, setLoadedAudienceId] = useState<string | null>(null);
+  const isLoading = loadedAudienceId !== audienceId;
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [audienceDetails, setAudienceDetails] = useState<IAudience | null>(null);
 
@@ -48,43 +59,33 @@ export default function AudienceMembersPage() {
 
   // const hasChanges = selectedContactIds.size !== initialSelectedContactIds.size || ![...selectedContactIds].every((id) => initialSelectedContactIds.has(id));
 
+  const fetchMembersAndAudience = useCallback(() => {
+    return getAudienceDetails(audienceId)
+      .then((audienceDetails) => {
+        if (audienceDetails) setAudienceDetails(audienceDetails);
+        return getAudienceMembers(audienceId);
+      })
+      .then((initialMembers) => {
+        setAudienceMembers(initialMembers);
+        if (!selectionInitialized.current) {
+          setInitialMembersIds(createInitialRowSelection(initialMembers));
+          selectionInitialized.current = true;
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to fetch audience details or members:", error);
+        toast.error("Failed to load audience details or members.");
+      })
+      .finally(() => {
+        setLoadedAudienceId(audienceId);
+      });
+  }, [audienceId]);
+
   // fetch audience and members on mount
   useEffect(() => {
     selectionInitialized.current = false;
-    setInitialMembersIds({});
     fetchMembersAndAudience();
-  }, [audienceId]);
-
-  // takes a list of contacts and returns an object with the contact ids as keys and true as values
-  function createInitialRowSelection(contactList: IContact[]) {
-    return contactList.reduce((acc, member) => {
-      if (member.id) {
-        acc[String(member.id)] = true;
-      }
-      return acc;
-    }, {} as { [key: string]: boolean });
-  }
-
-  // here im setting the wrong variable everytime i update the audience members
-  const fetchMembersAndAudience = async () => {
-    setIsLoading(true);
-    try {
-      const audienceDetails = await getAudienceDetails(audienceId);
-      if (audienceDetails) setAudienceDetails(audienceDetails);
-      const initialMembers = await getAudienceMembers(audienceId);
-      setAudienceMembers(initialMembers);
-
-      if (!selectionInitialized.current) {
-        setInitialMembersIds(createInitialRowSelection(initialMembers));
-        selectionInitialized.current = true;
-      }
-    } catch (error) {
-      console.error("Failed to fetch audience details or members:", error);
-      toast.error("Failed to load audience details or members.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  }, [fetchMembersAndAudience]);
 
   const handleEditAudienceDetails = async (name: string, description: string) => {
     if (!audienceDetails) return;
@@ -105,7 +106,7 @@ export default function AudienceMembersPage() {
 
   const handleSaveMembers = async () => {
     try {
-      const response = await updateAudienceMembers(rowSelection, audienceId);
+      await updateAudienceMembers(rowSelection, audienceId);
       toast.success(`Members for "${audienceDetails?.name}" saved!`);
       router.push("/audiences");
     } catch (error) {
@@ -122,7 +123,11 @@ export default function AudienceMembersPage() {
       setAudienceMembers([...audienceMembers, ...contactsNotInAudience]);
     }
     // if some rows are selected, but we hide the select column, the selected rows are still highlighted
-    showSelectColumn ? setRowSelection({}) : setRowSelection(initialMembersIds);
+    if (showSelectColumn) {
+      setRowSelection({});
+    } else {
+      setRowSelection(initialMembersIds);
+    }
   }
 
   return (
