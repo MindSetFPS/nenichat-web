@@ -26,24 +26,21 @@ export default function ProfitabilityPage() {
     const [startDate, setStartDate] = useState(defaultStartDate);
     const [endDate, setEndDate] = useState(defaultEndDate);
 
+    const fetchReport = () => {
+        return fetch(
+            `/api/analytics/profitability?start_date=${startDate}&end_date=${endDate}`
+        )
+            .then((response) => response.json())
+            .then((data) => setReport(data))
+            .catch((error) => {
+                console.error('Error fetching profitability report:', error);
+            })
+            .finally(() => setLoading(false));
+    };
+
     useEffect(() => {
         fetchReport();
     }, [startDate, endDate]);
-
-    const fetchReport = async () => {
-        setLoading(true);
-        try {
-            const response = await fetch(
-                `/api/analytics/profitability?start_date=${startDate}&end_date=${endDate}`
-            );
-            const data = await response.json();
-            setReport(data);
-        } catch (error) {
-            console.error('Error fetching profitability report:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     return (
         <Content className="p-4 scroll-auto overflow-y-auto">
@@ -71,7 +68,7 @@ export default function ProfitabilityPage() {
                                     id="start_date"
                                     type="date"
                                     value={startDate}
-                                    onChange={(e) => setStartDate(e.target.value)}
+                                    onChange={(e) => { setStartDate(e.target.value); setLoading(true); }}
                                 />
                             </div>
                             <div className="space-y-2">
@@ -81,7 +78,7 @@ export default function ProfitabilityPage() {
                                     id="end_date"
                                     type="date"
                                     value={endDate}
-                                    onChange={(e) => setEndDate(e.target.value)}
+                                    onChange={(e) => { setEndDate(e.target.value); setLoading(true); }}
                                 />
                             </div>
                         </div>
